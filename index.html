@@ -31,7 +31,7 @@
     }
   </script>
 
-  <!-- Chart.js, SweetAlert2, Lucide Icons, QRious (สร้าง QR Code) -->
+  <!-- Chart.js, SweetAlert2, Lucide Icons, QRious -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -80,7 +80,7 @@
       padding-right: 3rem;
     }
 
-    /* ตั้งค่าการพิมพ์ใบสมัครให้อยู่ในครึ่งแผ่นกระดาษ A4 (Half-A4) */
+    /* ตั้งค่าการพิมพ์ใบสมัครให้อยู่ในครึ่งแผ่นกระดาษ A4 (รองรับทั้งหน้าผู้สมัครและหน้าแอดมิน) */
     @media print {
       @page {
         size: A4 portrait;
@@ -89,15 +89,16 @@
       body * {
         visibility: hidden;
       }
-      #printArea, #printArea * {
+      #printArea, #printArea *,
+      #adminPrintArea, #adminPrintArea * {
         visibility: visible;
       }
-      #printArea {
+      #printArea, #adminPrintArea {
         position: fixed;
         left: 0;
         top: 0;
         width: 194mm;
-        height: 136mm; /* ครึ่งหนึ่งของความสูง A4 (297mm / 2 ≈ 148.5mm หักขอบกระดาษ) */
+        height: 136mm;
         max-height: 138mm;
         overflow: hidden;
         background: #ffffff !important;
@@ -623,9 +624,7 @@
         </div>
 
         <div class="overflow-x-auto pb-2">
-          <div id="printArea" class="bg-white text-slate-900 p-6 rounded-2xl border border-slate-300 shadow-md mx-auto w-[194mm] min-h-[136mm]">
-            <!-- เนื้อหาใบสมัครครึ่ง A4 เติมด้วย JS -->
-          </div>
+          <div id="printArea" class="bg-white text-slate-900 p-6 rounded-2xl border border-slate-300 shadow-md mx-auto w-[194mm] min-h-[136mm]"></div>
         </div>
       </div>
     </section>
@@ -642,7 +641,7 @@
             <i data-lucide="lock" class="w-8 h-8"></i>
           </div>
           <h2 class="text-2xl font-bold">เข้าสู่ระบบเจ้าหน้าที่ / แอดมิน</h2>
-          <p class="text-slate-500 dark:text-slate-400 text-base">สำหรับตรวจสอบเอกสาร อนุมัติ และจัดการข้อมูลผู้สมัคร</p>
+          <p class="text-slate-500 dark:text-slate-400 text-base">สำหรับตรวจสอบเอกสาร อนุมัติ พิมพ์ และจัดการข้อมูลผู้สมัคร</p>
         </div>
 
         <form onsubmit="handleAdminLogin(event)" class="space-y-4">
@@ -668,7 +667,7 @@
         <div class="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <h2 class="text-2xl font-bold text-slate-900 dark:text-white">ระบบจัดการข้อมูลผู้สมัครและตรวจสอบเอกสาร</h2>
-            <p class="text-slate-500 dark:text-slate-400">เจ้าหน้าที่สามารถตรวจสอบไฟล์แนบ อนุมัติสถานะเอกสาร แก้ไขข้อมูลทุกช่อง หรือลบข้อมูลได้</p>
+            <p class="text-slate-500 dark:text-slate-400">เจ้าหน้าที่สามารถตรวจสอบไฟล์แนบ อนุมัติ พิมพ์ใบสมัคร แก้ไขข้อมูลทุกช่อง หรือลบข้อมูลได้</p>
           </div>
           <div class="flex flex-wrap items-center gap-3">
             <button onclick="fetchAllData()" class="px-4 py-2.5 rounded-xl bg-primary-soft text-primary font-semibold hover:bg-primary hover:text-white transition">
@@ -710,7 +709,7 @@
                   <th class="py-4 px-4 font-semibold">ระดับ / แผนการเรียน</th>
                   <th class="py-4 px-4 font-semibold">โรงเรียนเดิม / เบอร์โทร</th>
                   <th class="py-4 px-4 font-semibold">สถานะเอกสาร</th>
-                  <th class="py-4 px-4 font-semibold text-center">จัดการ & ตรวจเอกสาร</th>
+                  <th class="py-4 px-4 font-semibold text-center">จัดการ & ตรวจเอกสาร & พิมพ์</th>
                 </tr>
               </thead>
               <tbody id="adminTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
@@ -722,8 +721,34 @@
 
   </main>
 
+  <!-- ================= MODAL: แอดมินพิมพ์ใบสมัคร (Half-A4 + QR Code) ================= -->
+  <div id="adminPrintModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-3xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden my-6">
+      <div class="bg-sky-600 text-white p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div>
+          <h3 class="text-xl font-bold">พิมพ์ใบสมัครเข้าศึกษาต่อ (ขนาดครึ่งแผ่น A4)</h3>
+          <p class="text-sm text-white/90" id="adminPrintSubTitle">รหัสใบสมัคร: -</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()"
+                  class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold shadow-sm transition">
+            <i data-lucide="printer" class="w-5 h-5"></i>
+            <span>สั่งพิมพ์ / บันทึก PDF</span>
+          </button>
+          <button onclick="closeAdminPrintModal()" class="p-2 rounded-xl hover:bg-white/20 transition" title="ปิดหน้าต่าง">
+            <i data-lucide="x" class="w-6 h-6"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-6 bg-slate-100 dark:bg-slate-950 overflow-x-auto">
+        <div id="adminPrintArea" class="bg-white text-slate-900 p-6 rounded-2xl border border-slate-300 shadow-md mx-auto w-[194mm] min-h-[136mm]"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= MODAL: เจ้าหน้าที่ตรวจสอบเอกสาร & อนุมัติ ================= -->
-  <div id="verifyModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+  <div id="verifyModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto no-print">
     <div class="bg-white dark:bg-slate-900 w-full max-w-3xl rounded-3xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden my-8">
       <div class="bg-primary text-white p-5 flex items-center justify-between">
         <h3 class="text-xl font-bold">ตรวจสอบเอกสารและอนุมัติการสมัคร</h3>
@@ -736,7 +761,7 @@
   </div>
 
   <!-- ================= MODAL: แอดมินแก้ไขข้อมูลครบทุกช่องเหมือนใบสมัคร ================= -->
-  <div id="editModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+  <div id="editModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto no-print">
     <div class="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-3xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden my-6">
       <div class="bg-amber-600 text-white p-5 flex items-center justify-between">
         <div>
@@ -785,7 +810,6 @@
             2. ข้อมูลส่วนตัวผู้สมัครและรูปถ่าย
           </h4>
 
-          <!-- แสดงรูปถ่ายเดิม + อัปโหลดรูปใหม่แทนที่ได้ -->
           <div class="flex flex-col sm:flex-row items-center gap-5 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-dashed border-slate-300 dark:border-slate-700">
             <div class="w-28 h-36 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center overflow-hidden shrink-0">
               <img id="editPhotoPreview" src="" alt="รูปถ่ายผู้สมัคร" class="hidden w-full h-full object-cover" />
@@ -938,7 +962,7 @@
           </div>
         </div>
 
-        <!-- 5. เอกสารประกอบการสมัคร (ดูไฟล์เดิม / อัปโหลดแก้ไขแทนที่) -->
+        <!-- 5. เอกสารประกอบการสมัคร -->
         <div class="space-y-4">
           <h4 class="text-lg font-bold text-primary border-b border-slate-200 dark:border-slate-800 pb-2">
             5. เอกสารประกอบการสมัคร (ดูไฟล์เดิม หรืออัปโหลดไฟล์ใหม่แทนที่)
@@ -991,7 +1015,7 @@
     // =========================================================================
     // [สำคัญ] นำ URL ที่ได้จากการ Deploy Google Apps Script มาวางแทนที่ข้อความด้านล่าง
     // =========================================================================
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxKii7-Wo4MMSpmh7nCTzShTgF-j08F7jmKFRZ3GNvV5hB8LQmvIufO5PXXGdZfd-bw/exec';
+    const SCRIPT_URL = 'https://script.googleusercontent.com/a/macros/thw.ac.th/echo?user_content_key=AUkAhnSNCS-ZT_OkZz2nlernYm5eJQ9bejZx0rzxu14LvFWY2ZZ0sBRKsGlCCeGZbH9P9ZfUlXxuENjq8tl-5BN-SObLU7Df2e-C_863DTxD8Zk_f-B5_pPZHCJ3e4y_-SgUITlzwSfLTImajxYuJ26AFA5SUm0_BWXB5_p-Hf0u3TglVStDGuxyw-4sC6Hdx6OQdRTJFNvXmlAEpqdrv1nEOzQKR4f8N7ogwWCnpVzTZwqI2lsqT5Vd4ybLhT1L7qbIN5CBBprNtedv-Uvvfzb92_Tl7PG0oYCe0Ze9Kq8V&lib=M86Iof1r6kKH376o-V6NRQ_KG_kRmTiT7';
     const SCHOOL_LOGO_PATH = 'logo.png';
 
     const STUDY_PLANS = {
@@ -1410,7 +1434,6 @@
       });
     }
 
-    // ================= 1. บันทึกใบสมัครเสร็จแล้วกลับไปหน้าแดชบอร์ด =================
     async function handleFormSubmit(e) {
       e.preventDefault();
 
@@ -1457,7 +1480,6 @@
         docHouseRegFile
       };
 
-      // โหมดทดสอบ
       if (!SCRIPT_URL || SCRIPT_URL === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL') {
         const fakeId = 'TYW-DEMO-' + Math.floor(1000 + Math.random() * 9000);
         allApplicants.push({
@@ -1471,7 +1493,7 @@
         document.getElementById('admissionForm').reset();
         resetAdmissionForm();
         updateDashboard();
-        switchTab('dashboard'); // กลับไปหน้าแดชบอร์ดทันที
+        switchTab('dashboard');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         Swal.fire('บันทึกสำเร็จ (โหมดทดสอบ)', `รหัสใบสมัครของคุณคือ ${fakeId}`, 'success');
         return;
@@ -1488,7 +1510,7 @@
           document.getElementById('admissionForm').reset();
           resetAdmissionForm();
           await fetchAllData();
-          switchTab('dashboard'); // กลับไปหน้าแดชบอร์ดทันที
+          switchTab('dashboard');
           window.scrollTo({ top: 0, behavior: 'smooth' });
           Swal.fire({
             icon: 'success',
@@ -1503,7 +1525,99 @@
       }
     }
 
-    // ================= 2. ค้นหา & พิมพ์ใบสมัครขนาดครึ่ง A4 + QR CODE =================
+    // ================= ฟังก์ชันสร้างแบบฟอร์มใบสมัครขนาดครึ่ง A4 + QR CODE (ใช้ร่วมกันทั้งผู้สมัครและแอดมิน) =================
+    function generateHalfA4Html(app) {
+      const qr = new QRious({
+        value: `TYW|${app.appId}|${app.level}|${app.citizenId || '-'}|${app.firstName} ${app.lastName}`,
+        size: 180,
+        level: 'M'
+      });
+      const qrDataUrl = qr.toDataURL();
+
+      const photoImgTag = app.photoId
+        ? `<img src="https://drive.google.com/thumbnail?id=${app.photoId}&sz=w400" class="w-full h-full object-cover" />`
+        : `<div class="text-[11px] text-slate-400 text-center leading-tight p-1">ติดรูปถ่าย<br/>1.5 นิ้ว</div>`;
+
+      const statusBadge = app.verifyStatus === 'ตรวจสอบเอกสารแล้ว'
+        ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-bold text-xs border border-emerald-400">✓ ตรวจสอบเอกสารแล้ว</span>`
+        : `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-xs border border-amber-400">สถานะ: ${app.verifyStatus}</span>`;
+
+      return `
+        <div class="border-2 border-slate-900 p-4 h-full flex flex-col justify-between text-[13px] leading-snug text-slate-900 bg-white">
+          
+          <!-- ส่วนหัวกระดาษ + รูปถ่าย + QR Code -->
+          <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-2.5">
+            <div class="flex items-center gap-3">
+              <img src="${SCHOOL_LOGO_PATH}" alt="โลโก้โรงเรียน" class="w-14 h-14 object-contain shrink-0" onerror="this.style.display='none'" />
+              <div>
+                <h2 class="text-base font-bold leading-tight">ใบสมัครเข้าศึกษาต่อ ระดับชั้นมัธยมศึกษาปีที่ ${app.level.replace('ม.', '')}</h2>
+                <p class="text-sm font-semibold">โรงเรียนท่ายางวิทยา</p>
+                <p class="text-xs text-slate-700 mt-0.5">เลขที่ใบสมัคร: <strong class="text-sm">${app.appId}</strong> • วันที่สมัคร: ${app.timestamp}</p>
+                <div class="mt-1">${statusBadge}</div>
+              </div>
+            </div>
+
+            <!-- กรอบรูปถ่าย + คิวอาร์โค้ด -->
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="text-center">
+                <img src="${qrDataUrl}" alt="QR Code ผู้สมัคร" class="w-20 h-20 border border-slate-400 p-0.5 bg-white" />
+                <span class="block text-[10px] font-semibold mt-0.5">${app.appId}</span>
+              </div>
+              <div class="w-[22mm] h-[27mm] border border-slate-800 flex items-center justify-center overflow-hidden bg-slate-50">
+                ${photoImgTag}
+              </div>
+            </div>
+          </div>
+
+          <!-- เนื้อหาข้อมูลผู้สมัคร (กระชับ ไม่มีส่วนบิดามารดา/ผู้ปกครอง) -->
+          <div class="space-y-2 my-1.5">
+            <div>
+              <div class="font-bold bg-slate-100 px-2 py-0.5 border-l-4 border-slate-800 text-xs">1. ประเภทและแผนการเรียนที่สมัคร</div>
+              <div class="px-2 pt-1 grid grid-cols-2 gap-x-4">
+                <p><strong>ระดับชั้น:</strong> ${app.level}</p>
+                <p><strong>แผนการเรียน:</strong> ${app.plan}</p>
+                ${app.subPlan ? `<p class="col-span-2"><strong>รอบ / สาขา / ความสามารถพิเศษ:</strong> ${app.subPlan}</p>` : ''}
+              </div>
+            </div>
+
+            <div>
+              <div class="font-bold bg-slate-100 px-2 py-0.5 border-l-4 border-slate-800 text-xs">2. ข้อมูลส่วนตัวผู้สมัคร</div>
+              <div class="px-2 pt-1 grid grid-cols-2 gap-x-4 gap-y-0.5">
+                <p><strong>ชื่อ - นามสกุล:</strong> ${app.prefix}${app.firstName} ${app.lastName}</p>
+                <p><strong>เลขประจำตัวประชาชน:</strong> ${app.citizenId || '-'}</p>
+                <p><strong>โรงเรียนที่จบการศึกษา:</strong> ${app.prevSchool}</p>
+                <p><strong>เบอร์โทรศัพท์ติดต่อ:</strong> ${app.phone}</p>
+              </div>
+            </div>
+
+            <div>
+              <div class="font-bold bg-slate-100 px-2 py-0.5 border-l-4 border-slate-800 text-xs">3. หลักฐานประกอบการสมัครที่แนบในระบบ</div>
+              <div class="px-2 pt-1 flex flex-wrap gap-x-5 gap-y-0.5 text-xs">
+                <span>[ ${app.docPorPorUrl ? '✓' : ' '} ] ระเบียนแสดงผลการเรียน (ปพ.1)</span>
+                <span>[ ${app.docIdCardUrl ? '✓' : ' '} ] สำเนาบัตรประจำตัวประชาชน</span>
+                <span>[ ${app.docHouseRegUrl ? '✓' : ' '} ] สำเนาทะเบียนบ้าน</span>
+              </div>
+              ${app.officerNote ? `<p class="px-2 pt-0.5 text-xs text-slate-700"><strong>บันทึกเจ้าหน้าที่:</strong> ${app.officerNote}</p>` : ''}
+            </div>
+          </div>
+
+          <!-- ส่วนลงนามด้านล่าง -->
+          <div class="pt-3 border-t border-dashed border-slate-400 grid grid-cols-2 gap-6 text-center text-xs">
+            <div>
+              <p>ลงชื่อ........................................................ผู้สมัคร</p>
+              <p class="mt-0.5">(${app.prefix}${app.firstName} ${app.lastName})</p>
+            </div>
+            <div>
+              <p>ลงชื่อ........................................................เจ้าหน้าที่รับสมัคร</p>
+              <p class="mt-0.5">(........................................................)</p>
+            </div>
+          </div>
+
+        </div>
+      `;
+    }
+
+    // ================= SEARCH & PRINT (หน้าผู้สมัคร) =================
     function searchForPrint() {
       const keyword = document.getElementById('printSearchInput').value.trim().toLowerCase();
       const resultsBox = document.getElementById('printSearchResults');
@@ -1557,106 +1671,14 @@
       const app = allApplicants.find(a => a.appId === appId);
       if (!app) return;
 
-      // สร้าง QR Code ประจำตัวผู้สมัคร (รหัสใบสมัคร | ระดับชั้น | เลขบัตร | ชื่อ-สกุล)
-      const qr = new QRious({
-        value: `TYW|${app.appId}|${app.level}|${app.citizenId || '-'}|${app.firstName} ${app.lastName}`,
-        size: 180,
-        level: 'M'
-      });
-      const qrDataUrl = qr.toDataURL();
-
-      const photoImgTag = app.photoId
-        ? `<img src="https://drive.google.com/thumbnail?id=${app.photoId}&sz=w400" class="w-full h-full object-cover" />`
-        : `<div class="text-[11px] text-slate-400 text-center leading-tight p-1">ติดรูปถ่าย<br/>1.5 นิ้ว</div>`;
-
-      const statusBadge = app.verifyStatus === 'ตรวจสอบเอกสารแล้ว'
-        ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-bold text-xs border border-emerald-400">✓ ตรวจสอบเอกสารแล้ว</span>`
-        : `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-xs border border-amber-400">สถานะ: ${app.verifyStatus}</span>`;
-
-      // รูปแบบใบสมัครขนาดครึ่ง A4 (ไม่มีข้อมูลบิดา มารดา ผู้ปกครอง + มี QR Code)
-      document.getElementById('printArea').innerHTML = `
-        <div class="border-2 border-slate-900 p-4 h-full flex flex-col justify-between text-[13px] leading-snug text-slate-900 bg-white">
-          
-          <!-- ส่วนหัวกระดาษ + รูปถ่าย + QR Code -->
-          <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-2.5">
-            <div class="flex items-center gap-3">
-              <img src="${SCHOOL_LOGO_PATH}" alt="โลโก้โรงเรียน" class="w-14 h-14 object-contain shrink-0" onerror="this.style.display='none'" />
-              <div>
-                <h2 class="text-base font-bold leading-tight">ใบสมัครเข้าศึกษาต่อ ระดับชั้นมัธยมศึกษาปีที่ ${app.level.replace('ม.', '')}</h2>
-                <p class="text-sm font-semibold">โรงเรียนท่ายางวิทยา</p>
-                <p class="text-xs text-slate-700 mt-0.5">เลขที่ใบสมัคร: <strong class="text-sm">${app.appId}</strong> • วันที่สมัคร: ${app.timestamp}</p>
-                <div class="mt-1">${statusBadge}</div>
-              </div>
-            </div>
-
-            <!-- กรอบรูปถ่าย + คิวอาร์โค้ด -->
-            <div class="flex items-center gap-2 shrink-0">
-              <div class="text-center">
-                <img src="${qrDataUrl}" alt="QR Code ผู้สมัคร" class="w-20 h-20 border border-slate-400 p-0.5 bg-white" />
-                <span class="block text-[10px] font-semibold mt-0.5">${app.appId}</span>
-              </div>
-              <div class="w-[22mm] h-[27mm] border border-slate-800 flex items-center justify-center overflow-hidden bg-slate-50">
-                ${photoImgTag}
-              </div>
-            </div>
-          </div>
-
-          <!-- เนื้อหาข้อมูลผู้สมัคร (กระชับ ไม่มีส่วนบิดามารดา/ผู้ปกครอง) -->
-          <div class="space-y-2 my-1.5">
-            <!-- 1. แผนการเรียน -->
-            <div>
-              <div class="font-bold bg-slate-100 px-2 py-0.5 border-l-4 border-slate-800 text-xs">1. ประเภทและแผนการเรียนที่สมัคร</div>
-              <div class="px-2 pt-1 grid grid-cols-2 gap-x-4">
-                <p><strong>ระดับชั้น:</strong> ${app.level}</p>
-                <p><strong>แผนการเรียน:</strong> ${app.plan}</p>
-                ${app.subPlan ? `<p class="col-span-2"><strong>รอบ / สาขา / ความสามารถพิเศษ:</strong> ${app.subPlan}</p>` : ''}
-              </div>
-            </div>
-
-            <!-- 2. ข้อมูลส่วนตัว -->
-            <div>
-              <div class="font-bold bg-slate-100 px-2 py-0.5 border-l-4 border-slate-800 text-xs">2. ข้อมูลส่วนตัวผู้สมัคร</div>
-              <div class="px-2 pt-1 grid grid-cols-2 gap-x-4 gap-y-0.5">
-                <p><strong>ชื่อ - นามสกุล:</strong> ${app.prefix}${app.firstName} ${app.lastName}</p>
-                <p><strong>เลขประจำตัวประชาชน:</strong> ${app.citizenId || '-'}</p>
-                <p><strong>โรงเรียนที่จบการศึกษา:</strong> ${app.prevSchool}</p>
-                <p><strong>เบอร์โทรศัพท์ติดต่อ:</strong> ${app.phone}</p>
-              </div>
-            </div>
-
-            <!-- 3. หลักฐานประกอบการสมัคร -->
-            <div>
-              <div class="font-bold bg-slate-100 px-2 py-0.5 border-l-4 border-slate-800 text-xs">3. หลักฐานประกอบการสมัครที่แนบในระบบ</div>
-              <div class="px-2 pt-1 flex flex-wrap gap-x-5 gap-y-0.5 text-xs">
-                <span>[ ${app.docPorPorUrl ? '✓' : ' '} ] ระเบียนแสดงผลการเรียน (ปพ.1)</span>
-                <span>[ ${app.docIdCardUrl ? '✓' : ' '} ] สำเนาบัตรประจำตัวประชาชน</span>
-                <span>[ ${app.docHouseRegUrl ? '✓' : ' '} ] สำเนาทะเบียนบ้าน</span>
-              </div>
-              ${app.officerNote ? `<p class="px-2 pt-0.5 text-xs text-slate-700"><strong>บันทึกเจ้าหน้าที่:</strong> ${app.officerNote}</p>` : ''}
-            </div>
-          </div>
-
-          <!-- ส่วนลงนามด้านล่าง -->
-          <div class="pt-3 border-t border-dashed border-slate-400 grid grid-cols-2 gap-6 text-center text-xs">
-            <div>
-              <p>ลงชื่อ........................................................ผู้สมัคร</p>
-              <p class="mt-0.5">(${app.prefix}${app.firstName} ${app.lastName})</p>
-            </div>
-            <div>
-              <p>ลงชื่อ........................................................เจ้าหน้าที่รับสมัคร</p>
-              <p class="mt-0.5">(........................................................)</p>
-            </div>
-          </div>
-
-        </div>
-      `;
+      document.getElementById('printArea').innerHTML = generateHalfA4Html(app);
 
       const wrapper = document.getElementById('printPreviewWrapper');
       wrapper.classList.remove('hidden');
       wrapper.scrollIntoView({ behavior: 'smooth' });
     }
 
-    // ================= ADMIN LOGIN & MANAGEMENT & VERIFICATION =================
+    // ================= ADMIN LOGIN, PRINT, VERIFY, EDIT, DELETE =================
     function handleAdminLogin(e) {
       e.preventDefault();
       const u = document.getElementById('adminUser').value.trim();
@@ -1729,23 +1751,47 @@
             <td class="py-4 px-4 whitespace-nowrap">
               <span class="px-3 py-1.5 rounded-full text-sm font-semibold ${badgeClass}">${app.verifyStatus}</span>
             </td>
-            <td class="py-4 px-4 whitespace-nowrap text-center space-x-1">
-              <button onclick="openVerifyModal('${app.appId}')" title="ตรวจเอกสารและอนุมัติ"
-                      class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">
-                ตรวจเอกสาร
-              </button>
-              <button onclick="openEditModal('${app.appId}')" title="แก้ไขข้อมูล"
-                      class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition">
-                แก้ไข
-              </button>
-              <button onclick="deleteApplicant('${app.appId}')" title="ลบข้อมูล"
-                      class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition">
-                ลบ
-              </button>
+            <td class="py-4 px-4 whitespace-nowrap text-center">
+              <div class="inline-flex items-center gap-1.5">
+                <button onclick="openAdminPrintModal('${app.appId}')" title="พิมพ์ใบสมัคร"
+                        class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold transition inline-flex items-center gap-1">
+                  <i data-lucide="printer" class="w-4 h-4"></i>
+                  <span>พิมพ์</span>
+                </button>
+                <button onclick="openVerifyModal('${app.appId}')" title="ตรวจเอกสารและอนุมัติ"
+                        class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">
+                  ตรวจเอกสาร
+                </button>
+                <button onclick="openEditModal('${app.appId}')" title="แก้ไขข้อมูล"
+                        class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition">
+                  แก้ไข
+                </button>
+                <button onclick="deleteApplicant('${app.appId}')" title="ลบข้อมูล"
+                        class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition">
+                  ลบ
+                </button>
+              </div>
             </td>
           </tr>
         `;
       }).join('');
+
+      lucide.createIcons();
+    }
+
+    // --- Modal แอดมินพิมพ์ใบสมัคร ---
+    function openAdminPrintModal(appId) {
+      const app = allApplicants.find(a => a.appId === appId);
+      if (!app) return;
+
+      document.getElementById('adminPrintSubTitle').textContent = `รหัสใบสมัคร: ${app.appId} • ${app.prefix}${app.firstName} ${app.lastName}`;
+      document.getElementById('adminPrintArea').innerHTML = generateHalfA4Html(app);
+      document.getElementById('adminPrintModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeAdminPrintModal() {
+      document.getElementById('adminPrintModal').classList.add('hidden');
     }
 
     // --- Modal ตรวจสอบเอกสาร ---
@@ -1766,11 +1812,18 @@
       document.getElementById('verifyModalContent').innerHTML = `
         <div class="flex flex-col sm:flex-row gap-5 items-center sm:items-start border-b border-slate-200 dark:border-slate-800 pb-5">
           ${photoHtml}
-          <div class="space-y-1 text-center sm:text-left">
+          <div class="space-y-1 text-center sm:text-left flex-1">
             <span class="text-sm font-bold text-primary">${app.appId}</span>
             <h4 class="text-2xl font-bold">${app.prefix}${app.firstName} ${app.lastName}</h4>
             <p class="text-slate-600 dark:text-slate-300">สมัครชั้น <strong>${app.level}</strong> • ${app.plan} ${app.subPlan ? '(' + app.subPlan + ')' : ''}</p>
             <p class="text-slate-500 text-base">โรงเรียนเดิม: ${app.prevSchool} | โทร: ${app.phone}</p>
+            <div class="pt-2">
+              <button onclick="closeVerifyModal(); openAdminPrintModal('${app.appId}');"
+                      class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold transition">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                <span>พิมพ์ใบสมัครของผู้สมัครคนนี้</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1803,6 +1856,7 @@
       `;
 
       document.getElementById('verifyModal').classList.remove('hidden');
+      lucide.createIcons();
     }
 
     function closeVerifyModal() {
@@ -1844,7 +1898,7 @@
       }
     }
 
-    // ================= 3. MODAL แอดมินแก้ไขข้อมูลครบทุกช่องเหมือนใบสมัคร =================
+    // --- Modal แอดมินแก้ไขข้อมูลครบทุกช่องเหมือนใบสมัคร ---
     function updateEditPlanOptions() {
       const level = document.getElementById('editLevel').value;
       const planSelect = document.getElementById('editPlan');
@@ -1917,14 +1971,12 @@
       document.getElementById('editAppId').value = app.appId;
       document.getElementById('editModalSubTitle').textContent = `รหัสใบสมัคร: ${app.appId} (${app.prefix}${app.firstName} ${app.lastName})`;
 
-      // 1. ระดับชั้น & แผนการเรียน
       document.getElementById('editLevel').value = app.level;
       updateEditPlanOptions();
       document.getElementById('editPlan').value = app.plan;
       updateEditSubPlanOptions();
       if (app.subPlan) document.getElementById('editSubPlan').value = app.subPlan;
 
-      // 2. รูปถ่าย & ข้อมูลส่วนตัว
       document.getElementById('editPhotoFile').value = '';
       const photoImg = document.getElementById('editPhotoPreview');
       const photoPlaceholder = document.getElementById('editPhotoPlaceholder');
@@ -1944,7 +1996,6 @@
       document.getElementById('editPrevSchool').value = app.prevSchool || '';
       document.getElementById('editPhone').value = app.phone || '';
 
-      // 3. ข้อมูลบิดา & มารดา (ครบทุกช่อง)
       document.getElementById('editFatherFirst').value = app.fatherFirstName || '';
       document.getElementById('editFatherLast').value = app.fatherLastName || '';
       document.getElementById('editFatherPhone').value = app.fatherPhone || '';
@@ -1955,7 +2006,6 @@
       document.getElementById('editMotherPhone').value = app.motherPhone || '';
       document.getElementById('editMotherJob').value = app.motherJob || '';
 
-      // 4. ข้อมูลผู้ปกครอง
       document.getElementById('editCopyFatherCheck').checked = false;
       document.getElementById('editCopyMotherCheck').checked = false;
       document.getElementById('editGuardianFirst').value = app.guardianFirstName || '';
@@ -1963,7 +2013,6 @@
       document.getElementById('editGuardianRelation').value = app.guardianRelation || '';
       document.getElementById('editGuardianPhone').value = app.guardianPhone || '';
 
-      // 5. สถานะเอกสารแนบเดิม & ล้าง input ไฟล์ใหม่
       document.getElementById('editDocPorPorFile').value = '';
       document.getElementById('editDocIdCardFile').value = '';
       document.getElementById('editDocHouseRegFile').value = '';
