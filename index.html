@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ระบบรับสมัครนักเรียนออนไลน์ | โรงเรียนท่ายางวิทยา</title>
 
-  <!-- Google Fonts: Prompt (ฟอนต์ไทยอ่านง่าย สบายตา) -->
+  <!-- Google Fonts: Prompt -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -31,13 +31,14 @@
     }
   </script>
 
-  <!-- Chart.js & SweetAlert2 & Lucide Icons -->
+  <!-- Chart.js, SweetAlert2, Lucide Icons, QRious (สร้าง QR Code) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
 
   <style>
-    /* ระบบธีมสี 4 สี (น้ำเงิน ม่วง เขียว ส้ม) */
+    /* ธีมสี 4 สี (น้ำเงิน ม่วง เขียว ส้ม) */
     html.theme-blue {
       --color-primary: #2563eb;
       --color-primary-hover: #1d4ed8;
@@ -65,11 +66,11 @@
 
     body {
       font-family: 'Prompt', sans-serif;
-      font-size: 18px; /* ตัวอักษรขนาดใหญ่ อ่านง่ายทุกอุปกรณ์ */
+      font-size: 18px;
       line-height: 1.65;
     }
 
-    /* ตกแต่ง Dropdown ให้สวยงาม ทันสมัย */
+    /* Dropdown แบบสวยงาม */
     .custom-select {
       appearance: none;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -79,8 +80,12 @@
       padding-right: 3rem;
     }
 
-    /* ซ่อนส่วนที่ไม่ต้องการเวลาสั่งพิมพ์ใบสมัคร (Print Mode) */
+    /* ตั้งค่าการพิมพ์ใบสมัครให้อยู่ในครึ่งแผ่นกระดาษ A4 (Half-A4) */
     @media print {
+      @page {
+        size: A4 portrait;
+        margin: 8mm;
+      }
       body * {
         visibility: hidden;
       }
@@ -88,16 +93,20 @@
         visibility: visible;
       }
       #printArea {
-        position: absolute;
+        position: fixed;
         left: 0;
         top: 0;
-        width: 100%;
+        width: 194mm;
+        height: 136mm; /* ครึ่งหนึ่งของความสูง A4 (297mm / 2 ≈ 148.5mm หักขอบกระดาษ) */
+        max-height: 138mm;
+        overflow: hidden;
         background: #ffffff !important;
         color: #000000 !important;
         box-shadow: none !important;
         border: none !important;
         padding: 0 !important;
         margin: 0 !important;
+        border-radius: 0 !important;
       }
       .no-print {
         display: none !important;
@@ -117,7 +126,6 @@
           <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-primary-soft border border-primary-border flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
             <img id="headerLogoImg" src="logo.png" alt="โลโก้โรงเรียนท่ายางวิทยา" class="w-full h-full object-contain p-1"
                  onerror="this.style.display='none'; document.getElementById('fallbackLogoSvg').style.display='block';" />
-            <!-- โลโก้สำรองกรณีวางไฟล์ logo.png ภายหลัง -->
             <svg id="fallbackLogoSvg" style="display:none;" class="w-10 h-10 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
               <path d="M12 8v8M8 12h8"/>
@@ -153,7 +161,7 @@
         </div>
       </div>
 
-      <!-- เมนูนำทางหลัก (Navigation Tabs) -->
+      <!-- เมนูนำทางหลัก -->
       <nav class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
         <button onclick="switchTab('dashboard')" id="tab-dashboard"
                 class="nav-btn flex items-center justify-center gap-2 py-3 px-4 rounded-2xl font-semibold text-base sm:text-lg transition shadow-sm">
@@ -182,7 +190,7 @@
   <!-- ================= MAIN CONTENT ================= -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
-    <!-- แถบแจ้งเตือนหากยังไม่ได้เชื่อมต่อ URL ของ Google Apps Script -->
+    <!-- แถบแจ้งเตือนโหมดทดสอบ -->
     <div id="demoBanner" class="hidden mb-6 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 no-print">
       <div class="flex items-center gap-3">
         <i data-lucide="info" class="w-6 h-6 text-amber-600 shrink-0"></i>
@@ -257,9 +265,8 @@
         </div>
       </div>
 
-      <!-- กราฟแถวที่ 1: กราฟวงกลมสัดส่วน ม.1/ม.4 และ กราฟแท่งจำนวนผู้สมัครรายวัน -->
+      <!-- กราฟแถวที่ 1 -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- กราฟวงกลม -->
         <div class="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col">
           <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-1">สัดส่วนผู้สมัคร ม.1 และ ม.4</h3>
           <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">เปรียบเทียบจำนวนผู้สมัครแต่ละระดับชั้น</p>
@@ -268,7 +275,6 @@
           </div>
         </div>
 
-        <!-- กราฟแท่งรายวัน -->
         <div class="lg:col-span-2 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col">
           <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-1">สถิติผู้สมัครแยกตามวันที่สมัคร</h3>
           <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">แสดงจำนวนผู้สมัครระดับชั้น ม.1 และ ม.4 ในแต่ละวัน</p>
@@ -278,7 +284,7 @@
         </div>
       </div>
 
-      <!-- กราฟแถวที่ 2: แยกประเภทแผนการเรียน / โปรแกรมเรียน -->
+      <!-- กราฟแถวที่ 2 -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
           <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-1">สถิติแผนการเรียน / โปรแกรมเรียน (ม.1)</h3>
@@ -310,9 +316,7 @@
                 <th class="py-3.5 px-4 font-semibold text-right">จำนวนผู้สมัคร (คน)</th>
               </tr>
             </thead>
-            <tbody id="summaryPlanTableBody" class="divide-y divide-slate-200 dark:divide-slate-800">
-              <!-- เติมข้อมูลด้วย JS -->
-            </tbody>
+            <tbody id="summaryPlanTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
           </table>
         </div>
       </div>
@@ -324,7 +328,6 @@
     <section id="section-apply" class="hidden max-w-4xl mx-auto">
       <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
         
-        <!-- หัวฟอร์ม -->
         <div class="bg-primary text-white p-6 sm:p-8">
           <h2 class="text-2xl sm:text-3xl font-bold">แบบฟอร์มสมัครเข้าศึกษาต่อออนไลน์</h2>
           <p class="mt-1 text-white/90 text-base sm:text-lg">โรงเรียนท่ายางวิทยา • ช่องที่มีเครื่องหมาย <span class="underline font-bold">*</span> จำเป็นต้องกรอกข้อมูล</p>
@@ -352,19 +355,14 @@
               <div>
                 <label class="block font-semibold mb-2">ประเภท / แผนการเรียน</label>
                 <select id="formPlan" onchange="updateSubPlanOptions()"
-                        class="custom-select w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3.5 text-lg focus:outline-none focus:ring-2 focus:ring-primary">
-                  <!-- เติมด้วย JS -->
-                </select>
+                        class="custom-select w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3.5 text-lg focus:outline-none focus:ring-2 focus:ring-primary"></select>
               </div>
             </div>
 
-            <!-- Dropdown ย่อย (แสดงเมื่อเลือก ห้องเรียนพิเศษ ม.1 / ทวิศึกษา ม.4 / ความสามารถพิเศษ) -->
             <div id="subPlanContainer" class="hidden p-5 rounded-2xl bg-primary-soft border border-primary-border transition-all">
               <label id="subPlanLabel" class="block font-semibold text-primary mb-2">เลือกรอบ / สาขา / ประเภทความสามารถพิเศษ</label>
               <select id="formSubPlan"
-                      class="custom-select w-full rounded-2xl border border-primary-border bg-white dark:bg-slate-900 px-4 py-3.5 text-lg focus:outline-none focus:ring-2 focus:ring-primary">
-                <!-- เติมด้วย JS -->
-              </select>
+                      class="custom-select w-full rounded-2xl border border-primary-border bg-white dark:bg-slate-900 px-4 py-3.5 text-lg focus:outline-none focus:ring-2 focus:ring-primary"></select>
             </div>
           </div>
 
@@ -375,7 +373,6 @@
               <span>2. ข้อมูลส่วนตัวผู้สมัครและรูปถ่าย</span>
             </h3>
 
-            <!-- อัปโหลดรูปถ่ายผู้สมัคร -->
             <div class="flex flex-col sm:flex-row items-center gap-6 p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-dashed border-slate-300 dark:border-slate-700">
               <div class="w-32 h-40 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
                 <img id="photoPreview" src="" alt="ตัวอย่างรูปถ่าย" class="hidden w-full h-full object-cover" />
@@ -444,7 +441,6 @@
               <span>3. ข้อมูลบิดา และ มารดา</span>
             </h3>
 
-            <!-- ข้อมูลบิดา -->
             <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-4">
               <h4 class="font-bold text-lg text-slate-800 dark:text-slate-200">ข้อมูลบิดา</h4>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -471,7 +467,6 @@
               </div>
             </div>
 
-            <!-- ข้อมูลมารดา -->
             <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-4">
               <h4 class="font-bold text-lg text-slate-800 dark:text-slate-200">ข้อมูลมารดา</h4>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -499,7 +494,7 @@
             </div>
           </div>
 
-          <!-- 4. ข้อมูลผู้ปกครอง (พร้อมระบบติ๊กคัดลอกข้อมูล) -->
+          <!-- 4. ข้อมูลผู้ปกครอง -->
           <div class="space-y-5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
               <h3 class="text-xl font-bold text-primary flex items-center gap-2">
@@ -507,7 +502,6 @@
                 <span>4. ข้อมูลผู้ปกครอง</span>
               </h3>
 
-              <!-- ตัวเลือกติ๊กเพื่อคัดลอกข้อมูล -->
               <div class="flex flex-wrap items-center gap-4">
                 <label class="inline-flex items-center gap-2 cursor-pointer bg-primary-soft px-3.5 py-2 rounded-xl border border-primary-border">
                   <input type="checkbox" id="copyFatherCheck" onchange="handleCopyGuardian('father')" class="w-5 h-5 accent-primary rounded" />
@@ -589,7 +583,7 @@
     </section>
 
     <!-- ===================================================================== -->
-    <!-- TAB 3: พิมพ์ใบสมัครออนไลน์ (ไม่โชว์ข้อมูลถ้ายังไม่ค้นหา)             -->
+    <!-- TAB 3: พิมพ์ใบสมัครออนไลน์ (ขนาดครึ่ง A4 + QR Code)                  -->
     <!-- ===================================================================== -->
     <section id="section-print" class="hidden space-y-8">
       <div class="max-w-3xl mx-auto bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm no-print">
@@ -612,22 +606,26 @@
         </div>
       </div>
 
-      <!-- พื้นที่แสดงผลการค้นหา (ว่างเปล่าจนกว่าจะกดค้นหา) -->
       <div id="printSearchResults" class="max-w-4xl mx-auto space-y-6 no-print"></div>
 
-      <!-- พื้นที่ตัวอย่างใบสมัครสำหรับสั่งพิมพ์ A4 -->
+      <!-- ตัวอย่างใบสมัครขนาดครึ่ง A4 -->
       <div id="printPreviewWrapper" class="hidden max-w-4xl mx-auto space-y-4">
-        <div class="flex items-center justify-between bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 no-print">
-          <span class="font-semibold text-primary">ตัวอย่างใบสมัครพร้อมพิมพ์ (ขนาด A4)</span>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 no-print">
+          <div>
+            <span class="font-bold text-primary block">ตัวอย่างใบสมัครพร้อมพิมพ์ (ขนาดครึ่งแผ่น A4)</span>
+            <span class="text-sm text-slate-500">จัดรูปแบบพอดี 1/2 หน้ากระดาษ A4 พร้อมคิวอาร์โค้ดประจำตัวผู้สมัคร</span>
+          </div>
           <button onclick="window.print()"
-                  class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm transition">
+                  class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm transition">
             <i data-lucide="printer" class="w-5 h-5"></i>
-            <span>สั่งพิมพ์ใบสมัคร / บันทึกเป็น PDF</span>
+            <span>สั่งพิมพ์ใบสมัคร / บันทึก PDF</span>
           </button>
         </div>
 
-        <div id="printArea" class="bg-white text-slate-900 p-8 sm:p-10 rounded-3xl border border-slate-300 shadow-md">
-          <!-- เนื้อหาใบสมัคร A4 เติมด้วย JS -->
+        <div class="overflow-x-auto pb-2">
+          <div id="printArea" class="bg-white text-slate-900 p-6 rounded-2xl border border-slate-300 shadow-md mx-auto w-[194mm] min-h-[136mm]">
+            <!-- เนื้อหาใบสมัครครึ่ง A4 เติมด้วย JS -->
+          </div>
         </div>
       </div>
     </section>
@@ -665,12 +663,12 @@
         </form>
       </div>
 
-      <!-- แผงควบคุมแอดมินและเจ้าหน้าที่ตรวจสอบเอกสาร (แสดงเมื่อ Login ผ่าน) -->
+      <!-- แผงควบคุมแอดมิน -->
       <div id="adminPanelBox" class="hidden space-y-6">
         <div class="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <h2 class="text-2xl font-bold text-slate-900 dark:text-white">ระบบจัดการข้อมูลผู้สมัครและตรวจสอบเอกสาร</h2>
-            <p class="text-slate-500 dark:text-slate-400">เจ้าหน้าที่สามารถตรวจสอบไฟล์แนบ อนุมัติสถานะเอกสาร แก้ไข หรือลบข้อมูลได้</p>
+            <p class="text-slate-500 dark:text-slate-400">เจ้าหน้าที่สามารถตรวจสอบไฟล์แนบ อนุมัติสถานะเอกสาร แก้ไขข้อมูลทุกช่อง หรือลบข้อมูลได้</p>
           </div>
           <div class="flex flex-wrap items-center gap-3">
             <button onclick="fetchAllData()" class="px-4 py-2.5 rounded-xl bg-primary-soft text-primary font-semibold hover:bg-primary hover:text-white transition">
@@ -682,7 +680,6 @@
           </div>
         </div>
 
-        <!-- ตัวกรองค้นหาในหน้าแอดมิน -->
         <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-4">
           <input type="text" id="adminSearchInput" oninput="renderAdminTable()" placeholder="ค้นหาชื่อ, นามสกุล, เลขบัตร, รหัส..."
                  class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-primary" />
@@ -703,7 +700,6 @@
           </select>
         </div>
 
-        <!-- ตารางรายการผู้สมัครทั้งหมด -->
         <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
@@ -717,9 +713,7 @@
                   <th class="py-4 px-4 font-semibold text-center">จัดการ & ตรวจเอกสาร</th>
                 </tr>
               </thead>
-              <tbody id="adminTableBody" class="divide-y divide-slate-200 dark:divide-slate-800">
-                <!-- เติมข้อมูลด้วย JS -->
-              </tbody>
+              <tbody id="adminTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
             </table>
           </div>
         </div>
@@ -737,100 +731,251 @@
           <i data-lucide="x" class="w-6 h-6"></i>
         </button>
       </div>
-      <div id="verifyModalContent" class="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
-        <!-- เติมด้วย JS -->
-      </div>
+      <div id="verifyModalContent" class="p-6 space-y-5 max-h-[80vh] overflow-y-auto"></div>
     </div>
   </div>
 
-  <!-- ================= MODAL: แอดมินแก้ไขข้อมูลผู้สมัคร ================= -->
+  <!-- ================= MODAL: แอดมินแก้ไขข้อมูลครบทุกช่องเหมือนใบสมัคร ================= -->
   <div id="editModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white dark:bg-slate-900 w-full max-w-3xl rounded-3xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden my-8">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-3xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden my-6">
       <div class="bg-amber-600 text-white p-5 flex items-center justify-between">
-        <h3 class="text-xl font-bold">แก้ไขข้อมูลผู้สมัคร</h3>
+        <div>
+          <h3 class="text-xl font-bold">แก้ไขข้อมูลผู้สมัคร (ครบทุกส่วนเหมือนใบสมัคร)</h3>
+          <p class="text-sm text-white/90" id="editModalSubTitle">รหัสใบสมัคร: -</p>
+        </div>
         <button onclick="closeEditModal()" class="p-1.5 rounded-xl hover:bg-white/20">
           <i data-lucide="x" class="w-6 h-6"></i>
         </button>
       </div>
-      <form id="editApplicantForm" onsubmit="saveEditedApplicant(event)" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+
+      <form id="editApplicantForm" onsubmit="saveEditedApplicant(event)" class="p-6 sm:p-8 space-y-7 max-h-[82vh] overflow-y-auto">
         <input type="hidden" id="editAppId" />
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block font-semibold mb-1">ระดับชั้น</label>
-            <select id="editLevel" onchange="updateEditPlanOptions()" class="custom-select w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5">
-              <option value="ม.1">ม.1</option>
-              <option value="ม.4">ม.4</option>
-            </select>
+
+        <!-- 1. ระดับชั้นและแผนการเรียน -->
+        <div class="space-y-4">
+          <h4 class="text-lg font-bold text-primary border-b border-slate-200 dark:border-slate-800 pb-2">
+            1. ระดับชั้นและแผนการเรียนที่ประสงค์สมัคร
+          </h4>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-semibold mb-1">ระดับชั้นที่สมัคร</label>
+              <select id="editLevel" onchange="updateEditPlanOptions()"
+                      class="custom-select w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-base">
+                <option value="ม.1">มัธยมศึกษาปีที่ 1 (ม.1)</option>
+                <option value="ม.4">มัธยมศึกษาปีที่ 4 (ม.4)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">ประเภท / แผนการเรียน</label>
+              <select id="editPlan" onchange="updateEditSubPlanOptions()"
+                      class="custom-select w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-base"></select>
+            </div>
           </div>
-          <div>
-            <label class="block font-semibold mb-1">แผนการเรียน</label>
-            <select id="editPlan" onchange="updateEditSubPlanOptions()" class="custom-select w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5"></select>
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block font-semibold mb-1">รอบ / โปรแกรม / ความสามารถพิเศษ</label>
-            <select id="editSubPlan" class="custom-select w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5"></select>
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">เลขบัตรประชาชน</label>
-            <input type="text" id="editCitizenId" maxlength="13" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5" />
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">คำนำหน้า</label>
-            <input type="text" id="editPrefix" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5" />
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">ชื่อ *</label>
-            <input type="text" id="editFirstName" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5" />
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">นามสกุล *</label>
-            <input type="text" id="editLastName" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5" />
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">โรงเรียนที่จบ *</label>
-            <input type="text" id="editPrevSchool" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5" />
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">เบอร์โทรศัพท์ *</label>
-            <input type="text" id="editPhone" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5" />
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">ชื่อบิดา</label>
-            <input type="text" id="editFatherFirst" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5" />
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">นามสกุลบิดา</label>
-            <input type="text" id="editFatherLast" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5" />
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">ชื่อมารดา</label>
-            <input type="text" id="editMotherFirst" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5" />
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">นามสกุลมารดา</label>
-            <input type="text" id="editMotherLast" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5" />
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">ชื่อผู้ปกครอง</label>
-            <input type="text" id="editGuardianFirst" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5" />
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">นามสกุลผู้ปกครอง</label>
-            <input type="text" id="editGuardianLast" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5" />
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">ความสัมพันธ์ผู้ปกครอง</label>
-            <input type="text" id="editGuardianRelation" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5" />
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">เบอร์โทรผู้ปกครอง</label>
-            <input type="text" id="editGuardianPhone" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5" />
+
+          <div id="editSubPlanContainer" class="hidden p-4 rounded-2xl bg-primary-soft border border-primary-border">
+            <label id="editSubPlanLabel" class="block font-semibold text-primary mb-1">เลือกรอบ / สาขา / ประเภทความสามารถพิเศษ</label>
+            <select id="editSubPlan"
+                    class="custom-select w-full rounded-2xl border border-primary-border bg-white dark:bg-slate-900 px-4 py-3 text-base"></select>
           </div>
         </div>
 
-        <div class="pt-4 flex justify-end gap-3">
-          <button type="button" onclick="closeEditModal()" class="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700">ยกเลิก</button>
-          <button type="submit" class="px-6 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold">บันทึกการแก้ไข</button>
+        <!-- 2. ข้อมูลส่วนตัวผู้สมัครและรูปถ่าย -->
+        <div class="space-y-4">
+          <h4 class="text-lg font-bold text-primary border-b border-slate-200 dark:border-slate-800 pb-2">
+            2. ข้อมูลส่วนตัวผู้สมัครและรูปถ่าย
+          </h4>
+
+          <!-- แสดงรูปถ่ายเดิม + อัปโหลดรูปใหม่แทนที่ได้ -->
+          <div class="flex flex-col sm:flex-row items-center gap-5 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-dashed border-slate-300 dark:border-slate-700">
+            <div class="w-28 h-36 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center overflow-hidden shrink-0">
+              <img id="editPhotoPreview" src="" alt="รูปถ่ายผู้สมัคร" class="hidden w-full h-full object-cover" />
+              <div id="editPhotoPlaceholder" class="text-center p-2 text-slate-400 text-xs">ไม่มีรูปถ่ายเดิม</div>
+            </div>
+            <div class="flex-1 text-center sm:text-left space-y-1.5">
+              <label class="block font-semibold text-base">เปลี่ยนรูปถ่ายผู้สมัคร (เลือกไฟล์ใหม่หากต้องการแก้ไขรูป)</label>
+              <p class="text-xs text-slate-500 dark:text-slate-400">หากไม่เลือกไฟล์ใหม่ ระบบจะใช้รูปถ่ายเดิมใน Google Drive</p>
+              <input type="file" id="editPhotoFile" accept="image/*" onchange="previewEditPhoto(event)"
+                     class="block w-full text-sm text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:font-semibold file:bg-amber-600 file:text-white hover:file:bg-amber-700 cursor-pointer" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-semibold mb-1">เลขประจำตัวประชาชน</label>
+              <input type="text" id="editCitizenId" maxlength="13"
+                     class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-base" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">คำนำหน้าชื่อ</label>
+              <select id="editPrefix"
+                      class="custom-select w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-base">
+                <option value="">-- เลือกคำนำหน้า --</option>
+                <option value="เด็กชาย">เด็กชาย</option>
+                <option value="เด็กหญิง">เด็กหญิง</option>
+                <option value="นาย">นาย</option>
+                <option value="นางสาว">นางสาว</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">ชื่อ <span class="text-rose-500">*</span></label>
+              <input type="text" id="editFirstName" required
+                     class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-base" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">นามสกุล <span class="text-rose-500">*</span></label>
+              <input type="text" id="editLastName" required
+                     class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-base" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">โรงเรียนที่จบการศึกษา <span class="text-rose-500">*</span></label>
+              <input type="text" id="editPrevSchool" required
+                     class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-base" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">เบอร์โทรศัพท์ติดต่อ <span class="text-rose-500">*</span></label>
+              <input type="tel" id="editPhone" required
+                     class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-base" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. ข้อมูลบิดา และ มารดา -->
+        <div class="space-y-4">
+          <h4 class="text-lg font-bold text-primary border-b border-slate-200 dark:border-slate-800 pb-2">
+            3. ข้อมูลบิดา และ มารดา
+          </h4>
+
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-3">
+            <h5 class="font-bold text-base">ข้อมูลบิดา</h5>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-sm font-medium mb-1">ชื่อบิดา</label>
+                <input type="text" id="editFatherFirst" oninput="syncEditGuardianIfChecked()"
+                       class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-base" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">นามสกุลบิดา</label>
+                <input type="text" id="editFatherLast" oninput="syncEditGuardianIfChecked()"
+                       class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-base" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">เบอร์โทรศัพท์บิดา</label>
+                <input type="tel" id="editFatherPhone" oninput="syncEditGuardianIfChecked()"
+                       class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-base" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">อาชีพบิดา</label>
+                <input type="text" id="editFatherJob"
+                       class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-base" />
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-3">
+            <h5 class="font-bold text-base">ข้อมูลมารดา</h5>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-sm font-medium mb-1">ชื่อมารดา</label>
+                <input type="text" id="editMotherFirst" oninput="syncEditGuardianIfChecked()"
+                       class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-base" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">นามสกุลมารดา</label>
+                <input type="text" id="editMotherLast" oninput="syncEditGuardianIfChecked()"
+                       class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-base" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">เบอร์โทรศัพท์มารดา</label>
+                <input type="tel" id="editMotherPhone" oninput="syncEditGuardianIfChecked()"
+                       class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-base" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">อาชีพมารดา</label>
+                <input type="text" id="editMotherJob"
+                       class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-base" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. ข้อมูลผู้ปกครอง -->
+        <div class="space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+            <h4 class="text-lg font-bold text-primary">4. ข้อมูลผู้ปกครอง</h4>
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="inline-flex items-center gap-2 cursor-pointer bg-primary-soft px-3 py-1.5 rounded-xl border border-primary-border text-sm">
+                <input type="checkbox" id="editCopyFatherCheck" onchange="handleEditCopyGuardian('father')" class="w-4 h-4 accent-primary rounded" />
+                <span class="font-medium text-primary">คัดลอกข้อมูลบิดา</span>
+              </label>
+              <label class="inline-flex items-center gap-2 cursor-pointer bg-primary-soft px-3 py-1.5 rounded-xl border border-primary-border text-sm">
+                <input type="checkbox" id="editCopyMotherCheck" onchange="handleEditCopyGuardian('mother')" class="w-4 h-4 accent-primary rounded" />
+                <span class="font-medium text-primary">คัดลอกข้อมูลมารดา</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-sm font-medium mb-1">ชื่อผู้ปกครอง</label>
+              <input type="text" id="editGuardianFirst"
+                     class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-base" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">นามสกุลผู้ปกครอง</label>
+              <input type="text" id="editGuardianLast"
+                     class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-base" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">ความสัมพันธ์กับผู้สมัคร</label>
+              <input type="text" id="editGuardianRelation"
+                     class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-base" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">เบอร์โทรศัพท์ผู้ปกครอง</label>
+              <input type="tel" id="editGuardianPhone"
+                     class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-base" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. เอกสารประกอบการสมัคร (ดูไฟล์เดิม / อัปโหลดแก้ไขแทนที่) -->
+        <div class="space-y-4">
+          <h4 class="text-lg font-bold text-primary border-b border-slate-200 dark:border-slate-800 pb-2">
+            5. เอกสารประกอบการสมัคร (ดูไฟล์เดิม หรืออัปโหลดไฟล์ใหม่แทนที่)
+          </h4>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-sm">1. ใบ ปพ.1</span>
+                <span id="editPorPorStatus"></span>
+              </div>
+              <input type="file" id="editDocPorPorFile" accept="image/*,application/pdf"
+                     class="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:font-medium file:bg-amber-500/15 file:text-amber-700 dark:file:text-amber-300 cursor-pointer" />
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-sm">2. สำเนาบัตรประชาชน</span>
+                <span id="editIdCardStatus"></span>
+              </div>
+              <input type="file" id="editDocIdCardFile" accept="image/*,application/pdf"
+                     class="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:font-medium file:bg-amber-500/15 file:text-amber-700 dark:file:text-amber-300 cursor-pointer" />
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-sm">3. สำเนาทะเบียนบ้าน</span>
+                <span id="editHouseRegStatus"></span>
+              </div>
+              <input type="file" id="editDocHouseRegFile" accept="image/*,application/pdf"
+                     class="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:font-medium file:bg-amber-500/15 file:text-amber-700 dark:file:text-amber-300 cursor-pointer" />
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-4 flex justify-end gap-3 border-t border-slate-200 dark:border-slate-800">
+          <button type="button" onclick="closeEditModal()" class="px-5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 font-medium">ยกเลิก</button>
+          <button type="submit" class="px-7 py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold shadow-md">บันทึกการแก้ไขทั้งหมด</button>
         </div>
       </form>
     </div>
@@ -849,7 +994,6 @@
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxKii7-Wo4MMSpmh7nCTzShTgF-j08F7jmKFRZ3GNvV5hB8LQmvIufO5PXXGdZfd-bw/exec';
     const SCHOOL_LOGO_PATH = 'logo.png';
 
-    // โครงสร้างแผนการเรียน ม.1 และ ม.4
     const STUDY_PLANS = {
       'ม.1': {
         'ห้องเรียนพิเศษ วิทยาศาสตร์-คณิตศาสตร์': {
@@ -889,7 +1033,6 @@
     let isAdminLoggedIn = false;
     let charts = {};
 
-    // ข้อมูลตัวอย่าง (ใช้แสดงผลทันทีหากยังไม่ได้ใส่ SCRIPT_URL)
     const SAMPLE_DATA = [
       {
         appId: 'TYW-691201-1024', dateISO: '2026-12-01', timestamp: '01/12/2026 09:15:00',
@@ -912,32 +1055,9 @@
         guardianFirstName: 'มาลี', guardianLastName: 'รักเรียน', guardianRelation: 'มารดา', guardianPhone: '0844445555',
         photoUrl: '', photoId: '', docPorPorUrl: '', docIdCardUrl: '', docHouseRegUrl: '',
         verifyStatus: 'รอตรวจสอบ', officerNote: ''
-      },
-      {
-        appId: 'TYW-691202-3091', dateISO: '2026-12-02', timestamp: '02/12/2026 11:20:45',
-        level: 'ม.1', plan: 'สมัครรอบความสามารถพิเศษ', subPlan: 'ฟุตบอล',
-        citizenId: '1769900998877', prefix: 'เด็กชาย', firstName: 'ณัฐพล', lastName: 'เก่งกล้า',
-        prevSchool: 'โรงเรียนวัดท่าคอย', phone: '0865554433',
-        fatherFirstName: 'เอกชัย', fatherLastName: 'เก่งกล้า', fatherPhone: '0861119999', fatherJob: 'พนักงานบริษัท',
-        motherFirstName: 'นภา', motherLastName: 'เก่งกล้า', motherPhone: '0862228888', motherJob: 'แม่บ้าน',
-        guardianFirstName: 'เอกชัย', guardianLastName: 'เก่งกล้า', guardianRelation: 'บิดา', guardianPhone: '0861119999',
-        photoUrl: '', photoId: '', docPorPorUrl: '', docIdCardUrl: '', docHouseRegUrl: '',
-        verifyStatus: 'รอตรวจสอบ', officerNote: ''
-      },
-      {
-        appId: 'TYW-691202-4112', dateISO: '2026-12-02', timestamp: '02/12/2026 14:10:00',
-        level: 'ม.4', plan: 'แผนการเรียนวิทย์-คณิต', subPlan: '',
-        citizenId: '1769900776655', prefix: 'นางสาว', firstName: 'พิมพ์ชนก', lastName: 'สว่างวงศ์',
-        prevSchool: 'โรงเรียนท่ายางวิทยา', phone: '0854443322',
-        fatherFirstName: 'ประเสริฐ', fatherLastName: 'สว่างวงศ์', fatherPhone: '0851112233', fatherJob: 'ธุรกิจส่วนตัว',
-        motherFirstName: 'สุภาพร', motherLastName: 'สว่างวงศ์', motherPhone: '0852223344', motherJob: 'ธุรกิจส่วนตัว',
-        guardianFirstName: 'สุภาพร', guardianLastName: 'สว่างวงศ์', guardianRelation: 'มารดา', guardianPhone: '0852223344',
-        photoUrl: '', photoId: '', docPorPorUrl: '', docIdCardUrl: '', docHouseRegUrl: '',
-        verifyStatus: 'ตรวจสอบเอกสารแล้ว', officerNote: 'อนุมัติเรียบร้อย'
       }
     ];
 
-    // ================= INITIALIZATION =================
     document.addEventListener('DOMContentLoaded', () => {
       initTheme();
       updatePlanOptions();
@@ -951,9 +1071,7 @@
       const savedTheme = localStorage.getItem('tyw_color_theme') || 'theme-blue';
       const savedMode = localStorage.getItem('tyw_dark_mode') || 'light';
       setColorTheme(savedTheme);
-      if (savedMode === 'dark') {
-        document.documentElement.classList.add('dark');
-      }
+      if (savedMode === 'dark') document.documentElement.classList.add('dark');
     }
 
     function setColorTheme(themeName) {
@@ -1043,7 +1161,6 @@
       const textColor = isDark ? '#e2e8f0' : '#334155';
       const gridColor = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(148, 163, 184, 0.25)';
 
-      // 1. กราฟวงกลม ม.1 vs ม.4
       const m1Count = allApplicants.filter(a => a.level === 'ม.1').length;
       const m4Count = allApplicants.filter(a => a.level === 'ม.4').length;
 
@@ -1068,7 +1185,6 @@
         }
       });
 
-      // 2. กราฟแท่งรายวัน
       const dates = [...new Set(allApplicants.map(a => a.dateISO).filter(Boolean))].sort();
       const dailyM1 = dates.map(d => allApplicants.filter(a => a.dateISO === d && a.level === 'ม.1').length);
       const dailyM4 = dates.map(d => allApplicants.filter(a => a.dateISO === d && a.level === 'ม.4').length);
@@ -1096,7 +1212,6 @@
         }
       });
 
-      // 3. กราฟแผนการเรียน ม.1
       const m1Plans = Object.keys(STUDY_PLANS['ม.1']);
       const m1PlanCounts = m1Plans.map(p => allApplicants.filter(a => a.level === 'ม.1' && a.plan === p).length);
 
@@ -1124,7 +1239,6 @@
         }
       });
 
-      // 4. กราฟแผนการเรียน ม.4
       const m4Plans = Object.keys(STUDY_PLANS['ม.4']);
       const m4PlanCounts = m4Plans.map(p => allApplicants.filter(a => a.level === 'ม.4' && a.plan === p).length);
 
@@ -1258,11 +1372,10 @@
       }, 50);
     }
 
-    // แปลงไฟล์เป็น Base64 (พร้อมย่อขนาดรูปภาพอัตโนมัติให้อัปโหลดเร็วขึ้น)
     function processFileForUpload(inputElement) {
       return new Promise((resolve) => {
+        if (!inputElement || !inputElement.files || !inputElement.files[0]) return resolve(null);
         const file = inputElement.files[0];
-        if (!file) return resolve(null);
 
         if (file.type.startsWith('image/')) {
           const reader = new FileReader();
@@ -1297,6 +1410,7 @@
       });
     }
 
+    // ================= 1. บันทึกใบสมัครเสร็จแล้วกลับไปหน้าแดชบอร์ด =================
     async function handleFormSubmit(e) {
       e.preventDefault();
 
@@ -1343,7 +1457,7 @@
         docHouseRegFile
       };
 
-      // โหมดทดสอบ (ถ้ายังไม่ใส่ SCRIPT_URL)
+      // โหมดทดสอบ
       if (!SCRIPT_URL || SCRIPT_URL === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL') {
         const fakeId = 'TYW-DEMO-' + Math.floor(1000 + Math.random() * 9000);
         allApplicants.push({
@@ -1354,9 +1468,11 @@
           verifyStatus: 'รอตรวจสอบ',
           officerNote: ''
         });
-        updateDashboard();
         document.getElementById('admissionForm').reset();
         resetAdmissionForm();
+        updateDashboard();
+        switchTab('dashboard'); // กลับไปหน้าแดชบอร์ดทันที
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         Swal.fire('บันทึกสำเร็จ (โหมดทดสอบ)', `รหัสใบสมัครของคุณคือ ${fakeId}`, 'success');
         return;
       }
@@ -1372,6 +1488,8 @@
           document.getElementById('admissionForm').reset();
           resetAdmissionForm();
           await fetchAllData();
+          switchTab('dashboard'); // กลับไปหน้าแดชบอร์ดทันที
+          window.scrollTo({ top: 0, behavior: 'smooth' });
           Swal.fire({
             icon: 'success',
             title: 'สมัครเรียนสำเร็จ!',
@@ -1385,13 +1503,12 @@
       }
     }
 
-    // ================= SEARCH & PRINT APPLICATION =================
+    // ================= 2. ค้นหา & พิมพ์ใบสมัครขนาดครึ่ง A4 + QR CODE =================
     function searchForPrint() {
       const keyword = document.getElementById('printSearchInput').value.trim().toLowerCase();
       const resultsBox = document.getElementById('printSearchResults');
       const previewWrapper = document.getElementById('printPreviewWrapper');
 
-      // ไม่โชว์ข้อมูลถ้าไม่ได้พิมพ์คำค้นหา
       if (!keyword) {
         resultsBox.innerHTML = '';
         previewWrapper.classList.add('hidden');
@@ -1440,86 +1557,97 @@
       const app = allApplicants.find(a => a.appId === appId);
       if (!app) return;
 
+      // สร้าง QR Code ประจำตัวผู้สมัคร (รหัสใบสมัคร | ระดับชั้น | เลขบัตร | ชื่อ-สกุล)
+      const qr = new QRious({
+        value: `TYW|${app.appId}|${app.level}|${app.citizenId || '-'}|${app.firstName} ${app.lastName}`,
+        size: 180,
+        level: 'M'
+      });
+      const qrDataUrl = qr.toDataURL();
+
       const photoImgTag = app.photoId
         ? `<img src="https://drive.google.com/thumbnail?id=${app.photoId}&sz=w400" class="w-full h-full object-cover" />`
-        : `<div class="text-xs text-slate-400 text-center p-2">ติดรูปถ่าย<br/>1.5 นิ้ว</div>`;
+        : `<div class="text-[11px] text-slate-400 text-center leading-tight p-1">ติดรูปถ่าย<br/>1.5 นิ้ว</div>`;
 
       const statusBadge = app.verifyStatus === 'ตรวจสอบเอกสารแล้ว'
-        ? `<span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-sm">✓ ตรวจสอบเอกสารแล้ว</span>`
-        : `<span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-sm">สถานะ: ${app.verifyStatus}</span>`;
+        ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-bold text-xs border border-emerald-400">✓ ตรวจสอบเอกสารแล้ว</span>`
+        : `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-xs border border-amber-400">สถานะ: ${app.verifyStatus}</span>`;
 
+      // รูปแบบใบสมัครขนาดครึ่ง A4 (ไม่มีข้อมูลบิดา มารดา ผู้ปกครอง + มี QR Code)
       document.getElementById('printArea').innerHTML = `
-        <div class="border-2 border-slate-800 p-6 sm:p-8 space-y-6 text-base leading-relaxed">
-          <!-- หัวกระดาษ -->
-          <div class="flex items-start justify-between gap-4 border-b-2 border-slate-800 pb-4">
-            <div class="flex items-center gap-4">
-              <img src="${SCHOOL_LOGO_PATH}" alt="โลโก้โรงเรียน" class="w-20 h-20 object-contain" onerror="this.style.display='none'" />
+        <div class="border-2 border-slate-900 p-4 h-full flex flex-col justify-between text-[13px] leading-snug text-slate-900 bg-white">
+          
+          <!-- ส่วนหัวกระดาษ + รูปถ่าย + QR Code -->
+          <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-2.5">
+            <div class="flex items-center gap-3">
+              <img src="${SCHOOL_LOGO_PATH}" alt="โลโก้โรงเรียน" class="w-14 h-14 object-contain shrink-0" onerror="this.style.display='none'" />
               <div>
-                <h2 class="text-2xl font-bold">ใบสมัครเข้าศึกษาต่อ ระดับชั้นมัธยมศึกษาปีที่ ${app.level.replace('ม.', '')}</h2>
-                <p class="text-lg font-semibold">โรงเรียนท่ายางวิทยา</p>
-                <p class="text-sm text-slate-600">เลขที่ใบสมัคร: <strong>${app.appId}</strong> | วันที่สมัคร: ${app.timestamp}</p>
+                <h2 class="text-base font-bold leading-tight">ใบสมัครเข้าศึกษาต่อ ระดับชั้นมัธยมศึกษาปีที่ ${app.level.replace('ม.', '')}</h2>
+                <p class="text-sm font-semibold">โรงเรียนท่ายางวิทยา</p>
+                <p class="text-xs text-slate-700 mt-0.5">เลขที่ใบสมัคร: <strong class="text-sm">${app.appId}</strong> • วันที่สมัคร: ${app.timestamp}</p>
                 <div class="mt-1">${statusBadge}</div>
               </div>
             </div>
-            <div class="w-28 h-36 border border-slate-800 flex items-center justify-center overflow-hidden shrink-0">
-              ${photoImgTag}
+
+            <!-- กรอบรูปถ่าย + คิวอาร์โค้ด -->
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="text-center">
+                <img src="${qrDataUrl}" alt="QR Code ผู้สมัคร" class="w-20 h-20 border border-slate-400 p-0.5 bg-white" />
+                <span class="block text-[10px] font-semibold mt-0.5">${app.appId}</span>
+              </div>
+              <div class="w-[22mm] h-[27mm] border border-slate-800 flex items-center justify-center overflow-hidden bg-slate-50">
+                ${photoImgTag}
+              </div>
             </div>
           </div>
 
-          <!-- ข้อมูลการสมัคร -->
-          <div class="space-y-2">
-            <h3 class="font-bold bg-slate-100 px-3 py-1.5 border-l-4 border-slate-800">1. ประเภทและแผนการเรียนที่สมัคร</h3>
-            <p><strong>ระดับชั้น:</strong> ${app.level} &nbsp;&nbsp; <strong>แผนการเรียน:</strong> ${app.plan} ${app.subPlan ? '&nbsp;&nbsp; <strong>รอบ/สาขา:</strong> ' + app.subPlan : ''}</p>
-          </div>
-
-          <!-- ข้อมูลส่วนตัว -->
-          <div class="space-y-2">
-            <h3 class="font-bold bg-slate-100 px-3 py-1.5 border-l-4 border-slate-800">2. ข้อมูลส่วนตัวผู้สมัคร</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <p><strong>ชื่อ - นามสกุล:</strong> ${app.prefix}${app.firstName} ${app.lastName}</p>
-              <p><strong>เลขประจำตัวประชาชน:</strong> ${app.citizenId || '-'}</p>
-              <p><strong>โรงเรียนที่จบการศึกษา:</strong> ${app.prevSchool}</p>
-              <p><strong>เบอร์โทรศัพท์ติดต่อ:</strong> ${app.phone}</p>
-            </div>
-          </div>
-
-          <!-- ข้อมูลบิดา มารดา ผู้ปกครอง -->
-          <div class="space-y-2">
-            <h3 class="font-bold bg-slate-100 px-3 py-1.5 border-l-4 border-slate-800">3. ข้อมูลครอบครัวและผู้ปกครอง</h3>
-            <p><strong>ชื่อ-สกุล บิดา:</strong> ${app.fatherFirstName || '-'} ${app.fatherLastName || ''} &nbsp;|&nbsp; <strong>อาชีพ:</strong> ${app.fatherJob || '-'} &nbsp;|&nbsp; <strong>โทร:</strong> ${app.fatherPhone || '-'}</p>
-            <p><strong>ชื่อ-สกุล มารดา:</strong> ${app.motherFirstName || '-'} ${app.motherLastName || ''} &nbsp;|&nbsp; <strong>อาชีพ:</strong> ${app.motherJob || '-'} &nbsp;|&nbsp; <strong>โทร:</strong> ${app.motherPhone || '-'}</p>
-            <p><strong>ชื่อ-สกุล ผู้ปกครอง:</strong> ${app.guardianFirstName || '-'} ${app.guardianLastName || ''} &nbsp;|&nbsp; <strong>ความสัมพันธ์:</strong> ${app.guardianRelation || '-'} &nbsp;|&nbsp; <strong>โทร:</strong> ${app.guardianPhone || '-'}</p>
-          </div>
-
-          <!-- หลักฐานประกอบการสมัคร -->
-          <div class="space-y-2">
-            <h3 class="font-bold bg-slate-100 px-3 py-1.5 border-l-4 border-slate-800">4. หลักฐานประกอบการสมัครที่แนบในระบบ</h3>
-            <div class="flex flex-wrap gap-6">
-              <span>[ ${app.docPorPorUrl ? '✓' : ' '} ] ระเบียนแสดงผลการเรียน (ปพ.1)</span>
-              <span>[ ${app.docIdCardUrl ? '✓' : ' '} ] สำเนาบัตรประจำตัวประชาชน</span>
-              <span>[ ${app.docHouseRegUrl ? '✓' : ' '} ] สำเนาทะเบียนบ้าน</span>
-            </div>
-            ${app.officerNote ? `<p class="text-sm text-slate-700"><strong>บันทึกเจ้าหน้าที่:</strong> ${app.officerNote}</p>` : ''}
-          </div>
-
-          <!-- ลายเซ็น -->
-          <div class="pt-10 grid grid-cols-3 gap-4 text-center text-sm">
+          <!-- เนื้อหาข้อมูลผู้สมัคร (กระชับ ไม่มีส่วนบิดามารดา/ผู้ปกครอง) -->
+          <div class="space-y-2 my-1.5">
+            <!-- 1. แผนการเรียน -->
             <div>
-              <p>ลงชื่อ............................................</p>
-              <p class="mt-1">(${app.prefix}${app.firstName} ${app.lastName})</p>
-              <p>ผู้สมัคร</p>
+              <div class="font-bold bg-slate-100 px-2 py-0.5 border-l-4 border-slate-800 text-xs">1. ประเภทและแผนการเรียนที่สมัคร</div>
+              <div class="px-2 pt-1 grid grid-cols-2 gap-x-4">
+                <p><strong>ระดับชั้น:</strong> ${app.level}</p>
+                <p><strong>แผนการเรียน:</strong> ${app.plan}</p>
+                ${app.subPlan ? `<p class="col-span-2"><strong>รอบ / สาขา / ความสามารถพิเศษ:</strong> ${app.subPlan}</p>` : ''}
+              </div>
             </div>
+
+            <!-- 2. ข้อมูลส่วนตัว -->
             <div>
-              <p>ลงชื่อ............................................</p>
-              <p class="mt-1">(............................................)</p>
-              <p>ผู้ปกครอง</p>
+              <div class="font-bold bg-slate-100 px-2 py-0.5 border-l-4 border-slate-800 text-xs">2. ข้อมูลส่วนตัวผู้สมัคร</div>
+              <div class="px-2 pt-1 grid grid-cols-2 gap-x-4 gap-y-0.5">
+                <p><strong>ชื่อ - นามสกุล:</strong> ${app.prefix}${app.firstName} ${app.lastName}</p>
+                <p><strong>เลขประจำตัวประชาชน:</strong> ${app.citizenId || '-'}</p>
+                <p><strong>โรงเรียนที่จบการศึกษา:</strong> ${app.prevSchool}</p>
+                <p><strong>เบอร์โทรศัพท์ติดต่อ:</strong> ${app.phone}</p>
+              </div>
             </div>
+
+            <!-- 3. หลักฐานประกอบการสมัคร -->
             <div>
-              <p>ลงชื่อ............................................</p>
-              <p class="mt-1">(............................................)</p>
-              <p>เจ้าหน้าที่รับสมัคร</p>
+              <div class="font-bold bg-slate-100 px-2 py-0.5 border-l-4 border-slate-800 text-xs">3. หลักฐานประกอบการสมัครที่แนบในระบบ</div>
+              <div class="px-2 pt-1 flex flex-wrap gap-x-5 gap-y-0.5 text-xs">
+                <span>[ ${app.docPorPorUrl ? '✓' : ' '} ] ระเบียนแสดงผลการเรียน (ปพ.1)</span>
+                <span>[ ${app.docIdCardUrl ? '✓' : ' '} ] สำเนาบัตรประจำตัวประชาชน</span>
+                <span>[ ${app.docHouseRegUrl ? '✓' : ' '} ] สำเนาทะเบียนบ้าน</span>
+              </div>
+              ${app.officerNote ? `<p class="px-2 pt-0.5 text-xs text-slate-700"><strong>บันทึกเจ้าหน้าที่:</strong> ${app.officerNote}</p>` : ''}
             </div>
           </div>
+
+          <!-- ส่วนลงนามด้านล่าง -->
+          <div class="pt-3 border-t border-dashed border-slate-400 grid grid-cols-2 gap-6 text-center text-xs">
+            <div>
+              <p>ลงชื่อ........................................................ผู้สมัคร</p>
+              <p class="mt-0.5">(${app.prefix}${app.firstName} ${app.lastName})</p>
+            </div>
+            <div>
+              <p>ลงชื่อ........................................................เจ้าหน้าที่รับสมัคร</p>
+              <p class="mt-0.5">(........................................................)</p>
+            </div>
+          </div>
+
         </div>
       `;
 
@@ -1716,7 +1844,7 @@
       }
     }
 
-    // --- Modal แก้ไขข้อมูลผู้สมัคร ---
+    // ================= 3. MODAL แอดมินแก้ไขข้อมูลครบทุกช่องเหมือนใบสมัคร =================
     function updateEditPlanOptions() {
       const level = document.getElementById('editLevel').value;
       const planSelect = document.getElementById('editPlan');
@@ -1727,13 +1855,59 @@
     function updateEditSubPlanOptions() {
       const level = document.getElementById('editLevel').value;
       const plan = document.getElementById('editPlan').value;
+      const subConfig = STUDY_PLANS[level][plan];
+      const container = document.getElementById('editSubPlanContainer');
       const subSelect = document.getElementById('editSubPlan');
-      const opts = STUDY_PLANS[level][plan]?.options || [];
-      if (opts.length === 0) {
-        subSelect.innerHTML = `<option value="">- ไม่มีโปรแกรมย่อย -</option>`;
+
+      if (subConfig && subConfig.options.length > 0) {
+        document.getElementById('editSubPlanLabel').textContent = subConfig.label;
+        subSelect.innerHTML = subConfig.options.map(o => `<option value="${o}">${o}</option>`).join('');
+        container.classList.remove('hidden');
       } else {
-        subSelect.innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join('');
+        subSelect.innerHTML = '';
+        container.classList.add('hidden');
       }
+    }
+
+    function previewEditPhoto(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = document.getElementById('editPhotoPreview');
+        img.src = e.target.result;
+        img.classList.remove('hidden');
+        document.getElementById('editPhotoPlaceholder').classList.add('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleEditCopyGuardian(source) {
+      const fCheck = document.getElementById('editCopyFatherCheck');
+      const mCheck = document.getElementById('editCopyMotherCheck');
+
+      if (source === 'father') {
+        mCheck.checked = false;
+        if (fCheck.checked) {
+          document.getElementById('editGuardianFirst').value = document.getElementById('editFatherFirst').value;
+          document.getElementById('editGuardianLast').value = document.getElementById('editFatherLast').value;
+          document.getElementById('editGuardianPhone').value = document.getElementById('editFatherPhone').value;
+          document.getElementById('editGuardianRelation').value = 'บิดา';
+        }
+      } else if (source === 'mother') {
+        fCheck.checked = false;
+        if (mCheck.checked) {
+          document.getElementById('editGuardianFirst').value = document.getElementById('editMotherFirst').value;
+          document.getElementById('editGuardianLast').value = document.getElementById('editMotherLast').value;
+          document.getElementById('editGuardianPhone').value = document.getElementById('editMotherPhone').value;
+          document.getElementById('editGuardianRelation').value = 'มารดา';
+        }
+      }
+    }
+
+    function syncEditGuardianIfChecked() {
+      if (document.getElementById('editCopyFatherCheck').checked) handleEditCopyGuardian('father');
+      if (document.getElementById('editCopyMotherCheck').checked) handleEditCopyGuardian('mother');
     }
 
     function openEditModal(appId) {
@@ -1741,26 +1915,66 @@
       if (!app) return;
 
       document.getElementById('editAppId').value = app.appId;
+      document.getElementById('editModalSubTitle').textContent = `รหัสใบสมัคร: ${app.appId} (${app.prefix}${app.firstName} ${app.lastName})`;
+
+      // 1. ระดับชั้น & แผนการเรียน
       document.getElementById('editLevel').value = app.level;
       updateEditPlanOptions();
       document.getElementById('editPlan').value = app.plan;
       updateEditSubPlanOptions();
       if (app.subPlan) document.getElementById('editSubPlan').value = app.subPlan;
 
-      document.getElementById('editCitizenId').value = app.citizenId;
-      document.getElementById('editPrefix').value = app.prefix;
-      document.getElementById('editFirstName').value = app.firstName;
-      document.getElementById('editLastName').value = app.lastName;
-      document.getElementById('editPrevSchool').value = app.prevSchool;
-      document.getElementById('editPhone').value = app.phone;
-      document.getElementById('editFatherFirst').value = app.fatherFirstName;
-      document.getElementById('editFatherLast').value = app.fatherLastName;
-      document.getElementById('editMotherFirst').value = app.motherFirstName;
-      document.getElementById('editMotherLast').value = app.motherLastName;
-      document.getElementById('editGuardianFirst').value = app.guardianFirstName;
-      document.getElementById('editGuardianLast').value = app.guardianLastName;
-      document.getElementById('editGuardianRelation').value = app.guardianRelation;
-      document.getElementById('editGuardianPhone').value = app.guardianPhone;
+      // 2. รูปถ่าย & ข้อมูลส่วนตัว
+      document.getElementById('editPhotoFile').value = '';
+      const photoImg = document.getElementById('editPhotoPreview');
+      const photoPlaceholder = document.getElementById('editPhotoPlaceholder');
+      if (app.photoId) {
+        photoImg.src = `https://drive.google.com/thumbnail?id=${app.photoId}&sz=w400`;
+        photoImg.classList.remove('hidden');
+        photoPlaceholder.classList.add('hidden');
+      } else {
+        photoImg.classList.add('hidden');
+        photoPlaceholder.classList.remove('hidden');
+      }
+
+      document.getElementById('editCitizenId').value = app.citizenId || '';
+      document.getElementById('editPrefix').value = app.prefix || '';
+      document.getElementById('editFirstName').value = app.firstName || '';
+      document.getElementById('editLastName').value = app.lastName || '';
+      document.getElementById('editPrevSchool').value = app.prevSchool || '';
+      document.getElementById('editPhone').value = app.phone || '';
+
+      // 3. ข้อมูลบิดา & มารดา (ครบทุกช่อง)
+      document.getElementById('editFatherFirst').value = app.fatherFirstName || '';
+      document.getElementById('editFatherLast').value = app.fatherLastName || '';
+      document.getElementById('editFatherPhone').value = app.fatherPhone || '';
+      document.getElementById('editFatherJob').value = app.fatherJob || '';
+
+      document.getElementById('editMotherFirst').value = app.motherFirstName || '';
+      document.getElementById('editMotherLast').value = app.motherLastName || '';
+      document.getElementById('editMotherPhone').value = app.motherPhone || '';
+      document.getElementById('editMotherJob').value = app.motherJob || '';
+
+      // 4. ข้อมูลผู้ปกครอง
+      document.getElementById('editCopyFatherCheck').checked = false;
+      document.getElementById('editCopyMotherCheck').checked = false;
+      document.getElementById('editGuardianFirst').value = app.guardianFirstName || '';
+      document.getElementById('editGuardianLast').value = app.guardianLastName || '';
+      document.getElementById('editGuardianRelation').value = app.guardianRelation || '';
+      document.getElementById('editGuardianPhone').value = app.guardianPhone || '';
+
+      // 5. สถานะเอกสารแนบเดิม & ล้าง input ไฟล์ใหม่
+      document.getElementById('editDocPorPorFile').value = '';
+      document.getElementById('editDocIdCardFile').value = '';
+      document.getElementById('editDocHouseRegFile').value = '';
+
+      const renderDocBadge = (url) => url
+        ? `<a href="${url}" target="_blank" class="text-xs font-bold text-primary underline">ดูไฟล์เดิม ↗</a>`
+        : `<span class="text-xs text-slate-400">ยังไม่มีไฟล์</span>`;
+
+      document.getElementById('editPorPorStatus').innerHTML = renderDocBadge(app.docPorPorUrl);
+      document.getElementById('editIdCardStatus').innerHTML = renderDocBadge(app.docIdCardUrl);
+      document.getElementById('editHouseRegStatus').innerHTML = renderDocBadge(app.docHouseRegUrl);
 
       document.getElementById('editModal').classList.remove('hidden');
     }
@@ -1772,26 +1986,49 @@
     async function saveEditedApplicant(e) {
       e.preventDefault();
       const appId = document.getElementById('editAppId').value;
+
+      Swal.fire({
+        title: 'กำลังบันทึกการแก้ไข...',
+        text: 'กรุณารอสักครู่',
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading()
+      });
+
+      const [photoFile, docPorPorFile, docIdCardFile, docHouseRegFile] = await Promise.all([
+        processFileForUpload(document.getElementById('editPhotoFile')),
+        processFileForUpload(document.getElementById('editDocPorPorFile')),
+        processFileForUpload(document.getElementById('editDocIdCardFile')),
+        processFileForUpload(document.getElementById('editDocHouseRegFile'))
+      ]);
+
       const updated = {
         action: 'update',
         appId,
         level: document.getElementById('editLevel').value,
         plan: document.getElementById('editPlan').value,
-        subPlan: document.getElementById('editSubPlan').value,
+        subPlan: document.getElementById('editSubPlan').value || '',
         citizenId: document.getElementById('editCitizenId').value.trim(),
-        prefix: document.getElementById('editPrefix').value.trim(),
+        prefix: document.getElementById('editPrefix').value,
         firstName: document.getElementById('editFirstName').value.trim(),
         lastName: document.getElementById('editLastName').value.trim(),
         prevSchool: document.getElementById('editPrevSchool').value.trim(),
         phone: document.getElementById('editPhone').value.trim(),
         fatherFirstName: document.getElementById('editFatherFirst').value.trim(),
         fatherLastName: document.getElementById('editFatherLast').value.trim(),
+        fatherPhone: document.getElementById('editFatherPhone').value.trim(),
+        fatherJob: document.getElementById('editFatherJob').value.trim(),
         motherFirstName: document.getElementById('editMotherFirst').value.trim(),
         motherLastName: document.getElementById('editMotherLast').value.trim(),
+        motherPhone: document.getElementById('editMotherPhone').value.trim(),
+        motherJob: document.getElementById('editMotherJob').value.trim(),
         guardianFirstName: document.getElementById('editGuardianFirst').value.trim(),
         guardianLastName: document.getElementById('editGuardianLast').value.trim(),
         guardianRelation: document.getElementById('editGuardianRelation').value.trim(),
-        guardianPhone: document.getElementById('editGuardianPhone').value.trim()
+        guardianPhone: document.getElementById('editGuardianPhone').value.trim(),
+        photoFile,
+        docPorPorFile,
+        docIdCardFile,
+        docHouseRegFile
       };
 
       if (!SCRIPT_URL || SCRIPT_URL === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL') {
@@ -1804,7 +2041,6 @@
         return;
       }
 
-      Swal.fire({ title: 'กำลังบันทึกการแก้ไข...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       try {
         const res = await fetch(SCRIPT_URL, {
           method: 'POST',
@@ -1816,6 +2052,8 @@
           closeEditModal();
           await fetchAllData();
           Swal.fire('สำเร็จ', 'แก้ไขข้อมูลผู้สมัครเรียบร้อยแล้ว', 'success');
+        } else {
+          throw new Error(json.message);
         }
       } catch (err) {
         Swal.fire('ผิดพลาด', err.message, 'error');
