@@ -80,7 +80,7 @@
       padding-right: 3rem;
     }
 
-    /* ตั้งค่าการพิมพ์ใบสมัครให้อยู่ในครึ่งแผ่นกระดาษ A4 (รองรับทั้งหน้าผู้สมัครและหน้าแอดมิน) */
+    /* ตั้งค่าการพิมพ์ใบสมัครให้อยู่ในครึ่งแผ่นกระดาษ A4 */
     @media print {
       @page {
         size: A4 portrait;
@@ -117,79 +117,92 @@
 </head>
 <body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 min-h-screen flex flex-col">
 
-  <!-- ================= NAVBAR & THEME CONTROLS ================= -->
-  <header class="sticky top-0 z-40 backdrop-blur-md bg-white/90 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 shadow-sm no-print">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        
-        <!-- โลโก้และชื่อโรงเรียน -->
-        <div class="flex items-center gap-4">
-          <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-primary-soft border border-primary-border flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+  <!-- ================= NAVBAR & COLLAPSIBLE MENU ================= -->
+  <header class="sticky top-0 z-40 text-white shadow-lg no-print transition-all duration-300"
+          style="background-image: linear-gradient(120deg, var(--color-primary) 0%, var(--color-primary-hover) 60%, #1e1b4b 100%);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3">
+      
+      <!-- แถวบนสุด: โลโก้ + ชื่อโรงเรียน + ปุ่มซ่อน/แสดงเมนู -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+          <div class="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-md">
             <img id="headerLogoImg" src="logo.png" alt="โลโก้โรงเรียนท่ายางวิทยา" class="w-full h-full object-contain p-1"
                  onerror="this.style.display='none'; document.getElementById('fallbackLogoSvg').style.display='block';" />
-            <svg id="fallbackLogoSvg" style="display:none;" class="w-10 h-10 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <svg id="fallbackLogoSvg" style="display:none;" class="w-8 h-8 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
               <path d="M12 8v8M8 12h8"/>
             </svg>
           </div>
-          <div>
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+          <div class="min-w-0">
+            <h1 class="text-lg sm:text-2xl font-bold text-white tracking-tight truncate drop-shadow-sm">
               โรงเรียนท่ายางวิทยา
             </h1>
-            <p class="text-sm sm:text-base text-primary font-medium">
-              ระบบรับสมัครนักเรียนออนไลน์ ระดับชั้น ม.1 และ ม.4
+            <p class="text-xs sm:text-base text-white/90 font-medium truncate">
+              รับสมัครนักเรียน ม.1 และ ม.4 • <span id="currentTabLabel" class="underline decoration-white/60">แดชบอร์ดสถิติ</span>
             </p>
           </div>
         </div>
 
-        <!-- ปุ่มเปลี่ยนสีเว็บ 4 สี + Dark/Light Mode -->
-        <div class="flex flex-wrap items-center justify-between sm:justify-end gap-3">
-          <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-3 py-2 rounded-2xl border border-slate-200 dark:border-slate-700">
-            <span class="text-sm font-medium text-slate-500 dark:text-slate-400 mr-1">สีธีม:</span>
-            <button onclick="setColorTheme('theme-blue')" title="สีน้ำเงิน" class="w-7 h-7 rounded-full bg-blue-600 ring-2 ring-offset-2 ring-transparent hover:scale-110 transition theme-dot" data-theme="theme-blue"></button>
-            <button onclick="setColorTheme('theme-purple')" title="สีม่วง" class="w-7 h-7 rounded-full bg-violet-600 ring-2 ring-offset-2 ring-transparent hover:scale-110 transition theme-dot" data-theme="theme-purple"></button>
-            <button onclick="setColorTheme('theme-green')" title="สีเขียว" class="w-7 h-7 rounded-full bg-emerald-600 ring-2 ring-offset-2 ring-transparent hover:scale-110 transition theme-dot" data-theme="theme-green"></button>
-            <button onclick="setColorTheme('theme-orange')" title="สีส้ม" class="w-7 h-7 rounded-full bg-orange-600 ring-2 ring-offset-2 ring-transparent hover:scale-110 transition theme-dot" data-theme="theme-orange"></button>
+        <!-- ปุ่มซ่อน/แสดงเมนูการทำงาน -->
+        <button onclick="toggleHeaderMenu()" id="toggleMenuBtn"
+                class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-white/20 hover:bg-white/30 active:scale-95 backdrop-blur-sm border border-white/30 text-white text-sm sm:text-base font-semibold shadow-sm transition">
+          <i id="toggleMenuIcon" data-lucide="chevron-up" class="w-5 h-5"></i>
+          <span id="toggleMenuText">ซ่อนเมนู</span>
+        </button>
+      </div>
+
+      <!-- ส่วนที่พับเก็บได้: ตัวเลือกสีธีม + Dark Mode + ปุ่มเมนูหลัก 4 ปุ่ม -->
+      <div id="headerCollapsibleBody" class="mt-3 pt-3 border-t border-white/20 space-y-3">
+        
+        <!-- แถบเลือกสีธีม 4 สี และ Dark/Light Mode -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 bg-white/95 dark:bg-slate-900/90 px-3 py-1.5 rounded-2xl shadow-sm">
+            <span class="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 mr-1">สีธีม:</span>
+            <button onclick="setColorTheme('theme-blue')" title="สีน้ำเงิน" class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-blue-600 ring-2 ring-offset-2 ring-transparent hover:scale-110 transition theme-dot" data-theme="theme-blue"></button>
+            <button onclick="setColorTheme('theme-purple')" title="สีม่วง" class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-violet-600 ring-2 ring-offset-2 ring-transparent hover:scale-110 transition theme-dot" data-theme="theme-purple"></button>
+            <button onclick="setColorTheme('theme-green')" title="สีเขียว" class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-emerald-600 ring-2 ring-offset-2 ring-transparent hover:scale-110 transition theme-dot" data-theme="theme-green"></button>
+            <button onclick="setColorTheme('theme-orange')" title="สีส้ม" class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-orange-600 ring-2 ring-offset-2 ring-transparent hover:scale-110 transition theme-dot" data-theme="theme-orange"></button>
           </div>
 
           <button onclick="toggleDarkMode()" id="darkModeBtn"
-                  class="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-base font-medium transition">
-            <i data-lucide="moon" class="w-5 h-5 dark:hidden text-slate-700"></i>
-            <i data-lucide="sun" class="w-5 h-5 hidden dark:inline text-amber-400"></i>
+                  class="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/25 text-white text-sm sm:text-base font-medium transition">
+            <i data-lucide="moon" class="w-4 h-4 sm:w-5 sm:h-5 dark:hidden text-white"></i>
+            <i data-lucide="sun" class="w-4 h-4 sm:w-5 sm:h-5 hidden dark:inline text-amber-300"></i>
             <span class="dark:hidden">โหมดมืด</span>
             <span class="hidden dark:inline">โหมดสว่าง</span>
           </button>
         </div>
-      </div>
 
-      <!-- เมนูนำทางหลัก -->
-      <nav class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-        <button onclick="switchTab('dashboard')" id="tab-dashboard"
-                class="nav-btn flex items-center justify-center gap-2 py-3 px-4 rounded-2xl font-semibold text-base sm:text-lg transition shadow-sm">
-          <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
-          <span>แดชบอร์ดสถิติ</span>
-        </button>
-        <button onclick="switchTab('apply')" id="tab-apply"
-                class="nav-btn flex items-center justify-center gap-2 py-3 px-4 rounded-2xl font-semibold text-base sm:text-lg transition shadow-sm">
-          <i data-lucide="file-plus-2" class="w-5 h-5"></i>
-          <span>กรอกใบสมัคร</span>
-        </button>
-        <button onclick="switchTab('print')" id="tab-print"
-                class="nav-btn flex items-center justify-center gap-2 py-3 px-4 rounded-2xl font-semibold text-base sm:text-lg transition shadow-sm">
-          <i data-lucide="printer" class="w-5 h-5"></i>
-          <span>พิมพ์ใบสมัคร</span>
-        </button>
-        <button onclick="switchTab('admin')" id="tab-admin"
-                class="nav-btn flex items-center justify-center gap-2 py-3 px-4 rounded-2xl font-semibold text-base sm:text-lg transition shadow-sm">
-          <i data-lucide="shield-check" class="w-5 h-5"></i>
-          <span>เจ้าหน้าที่ / แอดมิน</span>
-        </button>
-      </nav>
+        <!-- เมนูนำทางหลัก -->
+        <nav class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+          <button onclick="switchTab('dashboard')" id="tab-dashboard"
+                  class="nav-btn flex items-center justify-center gap-2 py-2.5 sm:py-3 px-3 sm:px-4 rounded-2xl font-semibold text-sm sm:text-lg transition shadow-sm">
+            <i data-lucide="bar-chart-3" class="w-5 h-5 shrink-0"></i>
+            <span>แดชบอร์ดสถิติ</span>
+          </button>
+          <button onclick="switchTab('apply')" id="tab-apply"
+                  class="nav-btn flex items-center justify-center gap-2 py-2.5 sm:py-3 px-3 sm:px-4 rounded-2xl font-semibold text-sm sm:text-lg transition shadow-sm">
+            <i data-lucide="file-plus-2" class="w-5 h-5 shrink-0"></i>
+            <span>กรอกใบสมัคร</span>
+          </button>
+          <button onclick="switchTab('print')" id="tab-print"
+                  class="nav-btn flex items-center justify-center gap-2 py-2.5 sm:py-3 px-3 sm:px-4 rounded-2xl font-semibold text-sm sm:text-lg transition shadow-sm">
+            <i data-lucide="printer" class="w-5 h-5 shrink-0"></i>
+            <span>พิมพ์ใบสมัคร</span>
+          </button>
+          <button onclick="switchTab('admin')" id="tab-admin"
+                  class="nav-btn flex items-center justify-center gap-2 py-2.5 sm:py-3 px-3 sm:px-4 rounded-2xl font-semibold text-sm sm:text-lg transition shadow-sm">
+            <i data-lucide="shield-check" class="w-5 h-5 shrink-0"></i>
+            <span>เจ้าหน้าที่ / แอดมิน</span>
+          </button>
+        </nav>
+
+      </div>
     </div>
   </header>
 
   <!-- ================= MAIN CONTENT ================= -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
 
     <!-- แถบแจ้งเตือนโหมดทดสอบ -->
     <div id="demoBanner" class="hidden mb-6 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 no-print">
@@ -329,9 +342,16 @@
     <section id="section-apply" class="hidden max-w-4xl mx-auto">
       <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
         
-        <div class="bg-primary text-white p-6 sm:p-8">
-          <h2 class="text-2xl sm:text-3xl font-bold">แบบฟอร์มสมัครเข้าศึกษาต่อออนไลน์</h2>
-          <p class="mt-1 text-white/90 text-base sm:text-lg">โรงเรียนท่ายางวิทยา • ช่องที่มีเครื่องหมาย <span class="underline font-bold">*</span> จำเป็นต้องกรอกข้อมูล</p>
+        <div class="bg-primary text-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-bold">แบบฟอร์มสมัครเข้าศึกษาต่อออนไลน์</h2>
+            <p class="mt-1 text-white/90 text-base sm:text-lg">โรงเรียนท่ายางวิทยา • ช่องที่มีเครื่องหมาย <span class="underline font-bold">*</span> จำเป็นต้องกรอกข้อมูล</p>
+          </div>
+          <button type="button" onclick="toggleHeaderMenu()"
+                  class="self-start sm:self-center inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white text-sm font-semibold transition">
+            <i data-lucide="maximize-2" class="w-4 h-4"></i>
+            <span id="formCollapseHintText">ซ่อน/แสดงเมนูด้านบน</span>
+          </button>
         </div>
 
         <form id="admissionForm" onsubmit="handleFormSubmit(event)" class="p-6 sm:p-8 space-y-8">
@@ -609,7 +629,6 @@
 
       <div id="printSearchResults" class="max-w-4xl mx-auto space-y-6 no-print"></div>
 
-      <!-- ตัวอย่างใบสมัครขนาดครึ่ง A4 -->
       <div id="printPreviewWrapper" class="hidden max-w-4xl mx-auto space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 no-print">
           <div>
@@ -634,7 +653,6 @@
     <!-- ===================================================================== -->
     <section id="section-admin" class="hidden space-y-6">
       
-      <!-- กล่องเข้าสู่ระบบ Admin -->
       <div id="adminLoginBox" class="max-w-md mx-auto bg-white dark:bg-slate-900 p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
         <div class="text-center mb-6">
           <div class="w-16 h-16 rounded-2xl bg-primary-soft text-primary flex items-center justify-center mx-auto mb-3">
@@ -662,7 +680,6 @@
         </form>
       </div>
 
-      <!-- แผงควบคุมแอดมิน -->
       <div id="adminPanelBox" class="hidden space-y-6">
         <div class="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
@@ -1053,8 +1070,16 @@
       }
     };
 
+    const TAB_NAMES_TH = {
+      dashboard: 'แดชบอร์ดสถิติ',
+      apply: 'กรอกใบสมัคร',
+      print: 'พิมพ์ใบสมัคร',
+      admin: 'เจ้าหน้าที่ / แอดมิน'
+    };
+
     let allApplicants = [];
     let isAdminLoggedIn = false;
+    let isMenuCollapsed = false;
     let charts = {};
 
     const SAMPLE_DATA = [
@@ -1089,6 +1114,30 @@
       fetchAllData();
       lucide.createIcons();
     });
+
+    // ================= ซ่อน / แสดง เมนูการทำงาน =================
+    function toggleHeaderMenu() {
+      const menuBody = document.getElementById('headerCollapsibleBody');
+      const toggleText = document.getElementById('toggleMenuText');
+      const toggleIcon = document.getElementById('toggleMenuIcon');
+      const formHintText = document.getElementById('formCollapseHintText');
+
+      isMenuCollapsed = !isMenuCollapsed;
+
+      if (isMenuCollapsed) {
+        menuBody.classList.add('hidden');
+        toggleText.textContent = 'แสดงเมนู';
+        toggleIcon.setAttribute('data-lucide', 'chevron-down');
+        if (formHintText) formHintText.textContent = 'แสดงเมนูด้านบน';
+      } else {
+        menuBody.classList.remove('hidden');
+        toggleText.textContent = 'ซ่อนเมนู';
+        toggleIcon.setAttribute('data-lucide', 'chevron-up');
+        if (formHintText) formHintText.textContent = 'ซ่อนเมนูด้านบน';
+      }
+
+      lucide.createIcons();
+    }
 
     // ================= THEME & DARK MODE =================
     function initTheme() {
@@ -1126,14 +1175,18 @@
       ['dashboard', 'apply', 'print', 'admin'].forEach(t => {
         document.getElementById('section-' + t).classList.add('hidden');
         const btn = document.getElementById('tab-' + t);
-        btn.classList.remove('bg-primary', 'text-white');
-        btn.classList.add('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-200', 'hover:bg-slate-200', 'dark:hover:bg-slate-700');
+        btn.classList.remove('bg-white', 'text-primary', 'shadow-md');
+        btn.classList.add('bg-white/15', 'text-white', 'hover:bg-white/25');
       });
 
       document.getElementById('section-' + tabName).classList.remove('hidden');
       const activeBtn = document.getElementById('tab-' + tabName);
-      activeBtn.classList.remove('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-200', 'hover:bg-slate-200', 'dark:hover:bg-slate-700');
-      activeBtn.classList.add('bg-primary', 'text-white');
+      activeBtn.classList.remove('bg-white/15', 'text-white', 'hover:bg-white/25');
+      activeBtn.classList.add('bg-white', 'text-primary', 'shadow-md');
+
+      const labelEl = document.getElementById('currentTabLabel');
+      if (labelEl) labelEl.textContent = TAB_NAMES_TH[tabName] || '';
+
       lucide.createIcons();
     }
 
@@ -1493,6 +1546,7 @@
         document.getElementById('admissionForm').reset();
         resetAdmissionForm();
         updateDashboard();
+        if (isMenuCollapsed) toggleHeaderMenu();
         switchTab('dashboard');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         Swal.fire('บันทึกสำเร็จ (โหมดทดสอบ)', `รหัสใบสมัครของคุณคือ ${fakeId}`, 'success');
@@ -1510,6 +1564,7 @@
           document.getElementById('admissionForm').reset();
           resetAdmissionForm();
           await fetchAllData();
+          if (isMenuCollapsed) toggleHeaderMenu();
           switchTab('dashboard');
           window.scrollTo({ top: 0, behavior: 'smooth' });
           Swal.fire({
@@ -1525,7 +1580,7 @@
       }
     }
 
-    // ================= ฟังก์ชันสร้างแบบฟอร์มใบสมัครขนาดครึ่ง A4 + QR CODE (ใช้ร่วมกันทั้งผู้สมัครและแอดมิน) =================
+    // ================= ฟังก์ชันสร้างแบบฟอร์มใบสมัครขนาดครึ่ง A4 + QR CODE =================
     function generateHalfA4Html(app) {
       const qr = new QRious({
         value: `TYW|${app.appId}|${app.level}|${app.citizenId || '-'}|${app.firstName} ${app.lastName}`,
@@ -1545,7 +1600,6 @@
       return `
         <div class="border-2 border-slate-900 p-4 h-full flex flex-col justify-between text-[13px] leading-snug text-slate-900 bg-white">
           
-          <!-- ส่วนหัวกระดาษ + รูปถ่าย + QR Code -->
           <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-2.5">
             <div class="flex items-center gap-3">
               <img src="${SCHOOL_LOGO_PATH}" alt="โลโก้โรงเรียน" class="w-14 h-14 object-contain shrink-0" onerror="this.style.display='none'" />
@@ -1557,7 +1611,6 @@
               </div>
             </div>
 
-            <!-- กรอบรูปถ่าย + คิวอาร์โค้ด -->
             <div class="flex items-center gap-2 shrink-0">
               <div class="text-center">
                 <img src="${qrDataUrl}" alt="QR Code ผู้สมัคร" class="w-20 h-20 border border-slate-400 p-0.5 bg-white" />
@@ -1569,7 +1622,6 @@
             </div>
           </div>
 
-          <!-- เนื้อหาข้อมูลผู้สมัคร (กระชับ ไม่มีส่วนบิดามารดา/ผู้ปกครอง) -->
           <div class="space-y-2 my-1.5">
             <div>
               <div class="font-bold bg-slate-100 px-2 py-0.5 border-l-4 border-slate-800 text-xs">1. ประเภทและแผนการเรียนที่สมัคร</div>
@@ -1601,7 +1653,6 @@
             </div>
           </div>
 
-          <!-- ส่วนลงนามด้านล่าง -->
           <div class="pt-3 border-t border-dashed border-slate-400 grid grid-cols-2 gap-6 text-center text-xs">
             <div>
               <p>ลงชื่อ........................................................ผู้สมัคร</p>
@@ -1779,7 +1830,6 @@
       lucide.createIcons();
     }
 
-    // --- Modal แอดมินพิมพ์ใบสมัคร ---
     function openAdminPrintModal(appId) {
       const app = allApplicants.find(a => a.appId === appId);
       if (!app) return;
@@ -1794,7 +1844,6 @@
       document.getElementById('adminPrintModal').classList.add('hidden');
     }
 
-    // --- Modal ตรวจสอบเอกสาร ---
     function openVerifyModal(appId) {
       const app = allApplicants.find(a => a.appId === appId);
       if (!app) return;
@@ -1898,7 +1947,6 @@
       }
     }
 
-    // --- Modal แอดมินแก้ไขข้อมูลครบทุกช่องเหมือนใบสมัคร ---
     function updateEditPlanOptions() {
       const level = document.getElementById('editLevel').value;
       const planSelect = document.getElementById('editPlan');
@@ -2109,7 +2157,6 @@
       }
     }
 
-    // --- ลบข้อมูลผู้สมัคร ---
     async function deleteApplicant(appId) {
       const confirm = await Swal.fire({
         title: 'ยืนยันการลบข้อมูล?',
